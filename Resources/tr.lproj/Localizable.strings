@@ -58,6 +58,8 @@
 "The update could not be downloaded. Check your connection and try again." = "Güncelleme indirilemedi. Bağlantınızı kontrol edip yeniden deneyin.";
 "The downloaded file failed verification. Your installed copy has not changed." = "İndirilen dosya doğrulanamadı. Yüklü kopya değiştirilmedi.";
 "The download does not contain the expected WinMouse version." = "İndirilen dosya beklenen WinMouse sürümünü içermiyor.";
+"The downloaded update could not be opened. Your installed copy has not changed." = "İndirilen güncelleme açılamadı. Yüklü kopya değiştirilmedi.";
+"The update could not be copied next to WinMouse. Check that there is enough free disk space and try again." = "Güncelleme WinMouse’un yanına kopyalanamadı. Yeterli boş disk alanı olduğunu kontrol edip yeniden deneyin.";
 "WinMouse cannot update in this location. Move it to Applications or use Homebrew." = "WinMouse bu konumda güncellenemiyor. Uygulamayı Uygulamalar klasörüne taşıyın veya Homebrew kullanın.";
 "The updater could not be started. Your installed copy has not changed." = "Güncelleyici başlatılamadı. Yüklü kopya değiştirilmedi.";
 "WinMouse did not quit in time. The update was cancelled." = "WinMouse zamanında kapanmadı. Güncelleme iptal edildi.";

@@ -13,6 +13,9 @@ and the date, and it becomes the release notes on GitHub.
 
 - An update check that could not reach GitHub no longer counts as the day's check. WinMouse asks
   again the next time it starts, the Mac wakes or its menu opens, instead of a day later.
+- A disk image that could not be mounted or an app that could not be copied during an update no
+  longer reports that the download contains the wrong WinMouse version. Each failure now has its own
+  message, and a failed checksum tool reports a verification failure.
 
 ## [0.3.1] - 2026-11-09
 
