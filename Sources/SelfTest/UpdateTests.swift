@@ -81,4 +81,16 @@ func updateTests() {
         catch UpdateFailure.newerSystem {}  // rejected before replacement or launch
         catch { check(false, "wrong incompatibility error: \(error)") }
     } catch { check(false, "update integration test: \(error)") }
+
+    // A failing system tool reports the caller's error, not "wrong app".
+    for expected in [UpdateFailure.mount, .copy, .checksum] {
+        do { try UpdateFiles.run("/usr/bin/false", [], failure: expected); check(false, "failed command succeeded") }
+        catch let error as UpdateFailure { check(error == expected, "command failure reported as \(error), expected \(expected)") }
+        catch { check(false, "unexpected command error: \(error)") }
+    }
+    check((try? UpdateFiles.run("/usr/bin/true", [], failure: .mount)) == "", "successful command returns its output")
+    check(UpdateFailure.mount.errorDescription != UpdateFailure.wrongApp.errorDescription
+          && UpdateFailure.copy.errorDescription != UpdateFailure.wrongApp.errorDescription
+          && UpdateFailure.mount.errorDescription != UpdateFailure.copy.errorDescription,
+          "mount and copy failures have their own messages")
 }

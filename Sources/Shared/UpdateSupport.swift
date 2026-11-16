@@ -42,13 +42,15 @@ struct UpdateManifest: Codable, Equatable, Sendable {
 }
 
 enum UpdateFailure: LocalizedError {
-    case invalidRelease, download, checksum, wrongApp, readOnly, helper, parentStillRunning, homebrew, newerSystem
+    case invalidRelease, download, checksum, wrongApp, mount, copy, readOnly, helper, parentStillRunning, homebrew, newerSystem
     var errorDescription: String? {
         switch self {
         case .invalidRelease: String(localized: "The update information is invalid. Your installed copy has not changed.")
         case .download: String(localized: "The update could not be downloaded. Check your connection and try again.")
         case .checksum: String(localized: "The downloaded file failed verification. Your installed copy has not changed.")
         case .wrongApp: String(localized: "The download does not contain the expected WinMouse version.")
+        case .mount: String(localized: "The downloaded update could not be opened. Your installed copy has not changed.")
+        case .copy: String(localized: "The update could not be copied next to WinMouse. Check that there is enough free disk space and try again.")
         case .readOnly: String(localized: "WinMouse cannot update in this location. Move it to Applications or use Homebrew.")
         case .helper: String(localized: "The updater could not be started. Your installed copy has not changed.")
         case .parentStillRunning: String(localized: "WinMouse did not quit in time. The update was cancelled.")
@@ -78,7 +80,8 @@ enum UpdateFiles {
         return nil
     }
 
-    @discardableResult static func run(_ executable: String, _ arguments: [String], environment: [String: String]? = nil) throws -> String {
+    @discardableResult static func run(_ executable: String, _ arguments: [String], environment: [String: String]? = nil,
+                                       failure: UpdateFailure) throws -> String {
         let task = Process(), output = Pipe()
         task.executableURL = URL(fileURLWithPath: executable)
         task.arguments = arguments
@@ -89,7 +92,7 @@ enum UpdateFiles {
         try task.run()
         let data = output.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()
-        guard task.terminationStatus == 0 else { throw UpdateFailure.wrongApp }
+        guard task.terminationStatus == 0 else { throw failure }
         return String(decoding: data, as: UTF8.self)
     }
 
@@ -98,7 +101,7 @@ enum UpdateFiles {
         environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
         environment["HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK"] = "1"
         environment["HOMEBREW_NO_INSTALL_CLEANUP"] = "1"
-        do { return try run(brew.path, arguments, environment: environment) }
+        do { return try run(brew.path, arguments, environment: environment, failure: .homebrew) }
         catch { throw UpdateFailure.homebrew }
     }
 
@@ -106,7 +109,7 @@ enum UpdateFiles {
         try manifest.validate()
         let attributes = try FileManager.default.attributesOfItem(atPath: image.path)
         guard (attributes[.size] as? NSNumber)?.int64Value == manifest.size else { throw UpdateFailure.checksum }
-        let digest = try run("/usr/bin/shasum", ["-a", "256", image.path]).split(separator: " ").first
+        let digest = try run("/usr/bin/shasum", ["-a", "256", image.path], failure: .checksum).split(separator: " ").first
         guard digest.map(String.init) == manifest.sha256 else { throw UpdateFailure.checksum }
     }
 
@@ -129,7 +132,7 @@ enum UpdateFiles {
                 minorVersion: numbers.count > 1 ? numbers[1] : 0, patchVersion: numbers.count > 2 ? numbers[2] : 0)
             guard ProcessInfo.processInfo.isOperatingSystemAtLeast(required) else { throw UpdateFailure.newerSystem }
         }
-        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
+        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path], failure: .wrongApp)
     }
 
     /// Same-volume bundle replacement, keeping the original until the new app has launched.

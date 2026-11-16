@@ -197,13 +197,13 @@ final class Updater: ObservableObject {
         defer { if !succeeded { try? fm.removeItem(at: staging) } }
         let mount = staging.appendingPathComponent("mount")
         try fm.createDirectory(at: mount, withIntermediateDirectories: false)
-        try UpdateFiles.run("/usr/bin/hdiutil", ["attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount.path, image.path])
-        defer { _ = try? UpdateFiles.run("/usr/bin/hdiutil", ["detach", mount.path]) }
+        try UpdateFiles.run("/usr/bin/hdiutil", ["attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", mount.path, image.path], failure: .mount)
+        defer { _ = try? UpdateFiles.run("/usr/bin/hdiutil", ["detach", mount.path], failure: .mount) }
         let source = mount.appendingPathComponent("WinMouse.app")
         try UpdateFiles.verifyApp(source, version: release.version)
         try Task.checkCancellation()
         let candidate = staging.appendingPathComponent("WinMouse.app")
-        try UpdateFiles.run("/usr/bin/ditto", [source.path, candidate.path])
+        try UpdateFiles.run("/usr/bin/ditto", [source.path, candidate.path], failure: .copy)
         try UpdateFiles.verifyApp(candidate, version: release.version)
         try copyHelper(to: staging)
         try Task.checkCancellation()
