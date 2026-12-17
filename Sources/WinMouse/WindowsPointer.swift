@@ -20,17 +20,19 @@ func eppOffFactor(_ speed: Int) -> Double {
 }
 
 /// Knots of the Windows function, a polyline from the origin whose last segment extends. EPP on:
-/// counts = 3.5 × X and points = 0.8 × speed/10 × Y, which is Windows 8+ at 100 % scale; Windows
-/// pixels at 100 % are emitted as macOS points (§1.4, §2, §6). EPP off: one straight line.
-private func windowsKnots(speed: Int, epp: Bool) -> [(counts: Double, points: Double)] {
+/// counts = 3.5 × X and points = max(96, DPI)/120 × speed/10 × Y in physical pixels, with DPI from
+/// Windows' system scale (AppliedDPI = 96 × `systemScale`). On a monitor at `screenScale` that is
+/// 1/`screenScale` as many logical pixels, which are emitted as macOS points (§1.4, §1.9, §2, §6).
+/// EPP off: one straight line, which Windows scales per monitor, so it is the same in logical pixels.
+private func windowsKnots(speed: Int, epp: Bool, scale: (system: Double, screen: Double)) -> [(counts: Double, points: Double)] {
     guard epp else { return [(1, eppOffFactor(speed))] }
-    let k = 0.8 * Double(speed) / 10
+    let k = max(1, scale.system) / scale.screen * 0.8 * Double(speed) / 10
     return zip(curveX, curveY).map { (3.5 * $0, k * $1) }
 }
 
 /// Points per report for `counts` per report, interpolated between knots as Windows does (§1.5).
-func windowsPoints(_ counts: Double, speed: Int, epp: Bool) -> Double {
-    let knots = windowsKnots(speed: speed, epp: epp)
+func windowsPoints(_ counts: Double, speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Double = 1) -> Double {
+    let knots = windowsKnots(speed: speed, epp: epp, scale: (systemScale, screenScale))
     var start = (counts: 0.0, points: 0.0)
     for (i, end) in knots.enumerated() {
         if counts <= end.counts || i == knots.count - 1 {
@@ -49,11 +51,12 @@ let appleTableIndex: Int32 = 0x1_0000
 /// big-endian 16.16, signature "@200", one curve. The filter turns a point (x, y) into
 /// (x · resolution / 67 counts, y · 96 / 67 points), joins the points from the origin and extends
 /// the last segment, so each knot is stored as x = counts · 67 / resolution, y = points · 67 / 96.
-func appleTable(speed: Int, epp: Bool, resolution: Double) -> Data {
+func appleTable(speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Double = 1, resolution: Double) -> Data {
     // A far knot on the extended line keeps the extension exact in 16.16; EPP off needs only that.
     // ponytail: 1024 counts fits 16.16 for resolutions above 2 dpi; a lower one gets a clamped knot.
-    let far = (counts: 1024.0, points: windowsPoints(1024, speed: speed, epp: epp))
-    let knots = (epp ? windowsKnots(speed: speed, epp: true) : []) + [far]
+    let far = (counts: 1024.0, points: windowsPoints(1024, speed: speed, epp: epp,
+                                                                systemScale: systemScale, screenScale: screenScale))
+    let knots = (epp ? windowsKnots(speed: speed, epp: true, scale: (systemScale, screenScale)) : []) + [far]
 
     var table = Data()
     func append<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.bigEndian) { table.append(contentsOf: $0) } }

@@ -12,6 +12,8 @@ struct SettingsView: View {
     @AppStorage(Settings.Key.pointerEnabled) private var pointerEnabled = true
     @AppStorage(Settings.Key.pointerSpeed) private var pointerSpeed = 10
     @AppStorage(Settings.Key.enhancePointerPrecision) private var enhancePointerPrecision = true
+    @AppStorage(Settings.Key.windowsScale) private var windowsScale = 100
+    @AppStorage(Settings.Key.windowsScreenScale) private var windowsScreenScale = 100
     @AppStorage(Settings.Key.scrollEnabled) private var scrollEnabled = true
     @AppStorage(Settings.Key.scrollLines) private var scrollLines = 3
     @AppStorage(Settings.Key.scrollChars) private var scrollChars = 3
@@ -51,6 +53,14 @@ struct SettingsView: View {
                         Text("Fast")
                     }
                     Toggle("Enhance pointer precision", isOn: $enhancePointerPrecision)
+                    // Windows' own scale choices; they change the precision curve only (windows-pointer.md §1.9).
+                    Group {
+                        Picker("Windows system scale", selection: $windowsScale) { scales }
+                            .help("Windows speeds the pointer up by the scale it signed in with, AppliedDPI ÷ 96.")
+                        Picker("Windows screen scale", selection: $windowsScreenScale) { scales }
+                            .help("The scale of the screen you used on Windows.")
+                    }
+                    .disabled(!enhancePointerPrecision)
                 }
                 .disabled(!pointerEnabled)
             } header: {
@@ -116,6 +126,10 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var scales: some View {
+        ForEach([100, 125, 150, 175, 200, 225, 250, 300, 350], id: \.self) { Text("\($0) %").tag($0) }
     }
 
     /// Windows stores the speed as an integer 1...20; the slider works in Double.
