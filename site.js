@@ -76,13 +76,14 @@ fetch(`https://api.github.com/repos/${repo}/releases/latest`)
   })
   .catch(() => {});
 
-// Star count next to the GitHub link
-fetch(`https://api.github.com/repos/${repo}`)
+// Star count next to the GitHub link, through ungh.cc, a cached GitHub proxy. The GitHub API
+// allows a visitor 60 requests an hour and often left the count out.
+fetch(`https://ungh.cc/repos/${repo}`)
   .then((r) => (r.ok ? r.json() : Promise.reject()))
-  .then((info) => {
+  .then(({ repo: info }) => {
     const box = document.querySelector(".stars");
-    if (!box || !(info.stargazers_count > 0)) return;
-    box.querySelector("[data-stars]").textContent = info.stargazers_count.toLocaleString(root.lang);
+    if (!box || !(info?.stars > 0)) return;
+    box.querySelector("[data-stars]").textContent = info.stars.toLocaleString(root.lang);
     box.hidden = false;
   })
   .catch(() => {});
