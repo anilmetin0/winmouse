@@ -142,6 +142,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     /// Retry when the user returns from System Settings, without an idle permission timer.
+    /// Opening the app again from Finder, Launchpad or Spotlight shows the settings: the menu bar
+    /// icon can sit behind the notch or a menu bar manager.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return false
+    }
+
     func applicationDidBecomeActive(_ notification: Notification) {
         retryPermission()
         updater.checkIfDue()
