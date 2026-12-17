@@ -45,6 +45,7 @@ struct CubicBezier {
         var lo = 0.0, hi = 1.0
         for _ in 0..<100 {
             let t = (lo + hi) / 2
+            if t == lo || t == hi { return t }
             if ((ax * t + bx) * t + cx) * t < x { lo = t } else { hi = t }
         }
         return (lo + hi) / 2

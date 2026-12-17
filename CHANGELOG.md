@@ -9,7 +9,34 @@ and the date, and it becomes the release notes on GitHub.
 
 ## [Unreleased]
 
+### Added
+
+- Import from Windows (Settings > General) shows a PowerShell command to run on the Windows PC
+  and reads what it prints: pointer speed, Enhance pointer precision, the SmoothMouse curve,
+  wheel lines and characters, and the Windows display scale.
+- Each mouse model can keep its own pointer settings. Others use the settings for all mice.
+- Pointer speed, the display scales and the four acceleration curve points can be typed in.
+- Windows system scale and screen scale settings. Windows speeds the pointer up by its display
+  scale, so a PC at 125 % moves the pointer 25 % further than the same mouse at 100 %
+  ([#4](https://github.com/anilmetin0/winmouse/issues/4)).
+
+### Changed
+
+- Settings open in tabs (General, Pointer, Wheel, Buttons) and fit on smaller screens.
+- The menu shows which mice WinMouse drives and asks for the permission when it is missing.
+- On macOS 27.3 and later the app names the new permission section, System & App Protection
+  Override. After an update it asks for the permission again on its own.
+- Turkish copy uses the Windows terms: işaretçi and düğme.
+
 ### Fixed
+
+- Fast mouse movements could move the pointer less far than on Windows. macOS scales each report
+  by the mouse's report rate and an acceleration multiplier; WinMouse now sets both to neutral on
+  every mouse it drives and puts them back afterwards
+  ([#4](https://github.com/anilmetin0/winmouse/issues/4)).
+- The permission check no longer relies on a cached macOS answer, which can stay out of date
+  after the permission is given or taken away. WinMouse now tests it directly.
+- Wheel scrolling recovers on the next notch when the display stops sending frames.
 
 - An update check that could not reach GitHub no longer counts as the day's check. WinMouse asks
   again the next time it starts, the Mac wakes or its menu opens, instead of a day later.

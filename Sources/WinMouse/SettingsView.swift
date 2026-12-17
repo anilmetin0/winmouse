@@ -127,6 +127,9 @@ struct SettingsView: View {
                 Text(miceSummary).foregroundStyle(.secondary)
             }
         }
+        .onChange(of: knownMice) { _, mice in
+            if !mice.contains(where: { $0.id == selectedMouse }) { selectedMouse = "" }
+        }
         if selectedMouse.isEmpty {
             PointerProfileEditor(prefix: "").disabled(!pointerEnabled)
         } else if profileIDs.contains(selectedMouse) {

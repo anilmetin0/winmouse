@@ -57,7 +57,9 @@ macOS behaviour. The scroll direction stays Windows-style even with Natural scro
 trackpad.
 
 **Settings with Windows names.** Each setting has the name and default of its Windows
-counterpart. The app is in English and Turkish.
+counterpart. **Import from Windows** reads your pointer speed, acceleration curve, display scale
+and wheel settings from a Windows PC, and each mouse can keep its own pointer settings. The app is
+in English and Turkish.
 
 | Setting | Windows counterpart | Default |
 |---|---|---|
@@ -83,8 +85,8 @@ open -a WinMouse
 
 `brew trust` is needed by Homebrew 7 and later. Older Homebrew versions can skip that line.
 WinMouse is not notarized: after the first launch is blocked, allow it in
-**System Settings > Privacy & Security > Open Anyway**. Then allow Accessibility access for
-the wheel and side buttons.
+**System Settings > Privacy & Security > Open Anyway**. Then allow its permission for the wheel and
+side buttons (Accessibility, or System & App Protection Override on macOS 27.3 and later).
 
 To update:
 
@@ -95,7 +97,7 @@ brew upgrade --cask winmouse
 
 Homebrew closes and reopens a running copy automatically.
 
-If scrolling or side buttons stop working after an update, remove WinMouse from the Accessibility
+If scrolling or side buttons stop working after an update, remove WinMouse from the permission
 list and add `/Applications/WinMouse.app` again.
 
 ### Update in WinMouse
@@ -113,8 +115,9 @@ copies update through Homebrew. You can turn this off in **Settings > Updates** 
 3. Open WinMouse. It is not notarized by Apple, so the first launch is blocked: open
    **System Settings > Privacy & Security**, find the message about WinMouse and click
    **Open Anyway**.
-4. Allow WinMouse in **System Settings > Privacy & Security > Accessibility** when asked. The
-   wheel and the side buttons need it.
+4. Allow WinMouse when asked, in **System Settings > Privacy & Security > Accessibility** (on
+   macOS 27.3 and later, **System & App Protection Override**). The wheel and the side buttons
+   need it.
 
 A mouse icon appears in the menu bar. Click it to pause WinMouse or open its settings.
 
@@ -169,29 +172,32 @@ details.
 **How do I uninstall it?**
 Quit WinMouse from its menu, run `brew uninstall --cask winmouse` if Homebrew installed it,
 or move it from Applications to the Trash. Remove it from the
-Accessibility list in System Settings.
+Accessibility (or System & App Protection Override) list in System Settings.
 
 ## Türkçe
 
 WinMouse, Mac'e takılan harici farenin Windows'taki gibi davranmasını sağlayan ücretsiz ve açık
-kaynaklı bir menü çubuğu uygulamasıdır. Windows'un imleç ivmesini ("İşaretçi hassasiyetini
-artır" ve imleç hızı), tekerlek kaydırmasını, Ctrl + tekerlek yakınlaştırmayı ve geri/ileri yan
-tuşlarını getirir. İzleme dörtgenine dokunmaz. Uygulama Türkçedir;
+kaynaklı bir menü çubuğu uygulamasıdır. Windows'un işaretçi ivmesini ("İşaretçi hassasiyetini
+artır" ve işaretçi hızı), tekerlek kaydırmasını, Ctrl + tekerlek yakınlaştırmayı ve geri/ileri yan
+düğmelerini getirir. İzleme dörtgenine dokunmaz. **Windows'tan Aktar** ile işaretçi hızını, ivme
+eğrisini, ekran ölçeğini ve tekerlek ayarlarını bir Windows bilgisayardan alabilir, her fareye ayrı
+işaretçi ayarı verebilirsiniz. Uygulama Türkçedir;
 [son sürümü](https://github.com/anilmetin0/winmouse/releases/latest) indirip yukarıdaki kurulum
 adımlarını izleyin.
 
 Homebrew ile kurmak için yukarıdaki **Homebrew** bölümündeki komutları kullanabilirsiniz.
 `brew trust` satırı Homebrew 7 ve sonrasında gerekir; eski sürümlerde atlanabilir.
 İlk açılış engellenirse **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç** yolundan izin
-verin, ardından Erişilebilirlik iznini açın.
+verin, ardından tekerlek ve yan düğmeler için izni açın (macOS 27.3 ve sonrasında **Sistem ve
+Uygulama Korumasını Geçersiz Kılma**, öncesinde **Erişilebilirlik**).
 
 `brew update` ve `brew upgrade --cask winmouse` komutlarını çalıştırın. Homebrew, uygulama
-açıksa kapatıp yeniden açar. Güncellemeden sonra tekerlek veya yan tuşlar çalışmazsa
-WinMouse'u Erişilebilirlik listesinden kaldırıp `/Applications/WinMouse.app` dosyasını yeniden
+açıksa kapatıp yeniden açar. Güncellemeden sonra tekerlek veya yan düğmeler çalışmazsa
+WinMouse'u izin listesinden kaldırıp `/Applications/WinMouse.app` dosyasını yeniden
 ekleyin.
 
 WinMouse güncellemeleri otomatik denetler, indirir ve doğrular. Ayarlar penceresi kapalıyken,
-kaydırma veya yan tuş işlemi sürmüyorsa yeni sürümü yükleyip yeniden açılır. Homebrew ile
+kaydırma veya yan düğme işlemi sürmüyorsa yeni sürümü yükleyip yeniden açılır. Homebrew ile
 kurulmuş kopyalar Homebrew üzerinden güncellenir. **Ayarlar > Güncellemeler** bölümünden
 otomatik yüklemeyi kapatabilir veya menüdeki **Güncellemeleri Denetle…** seçeneğini kullanabilirsiniz.
 Sürekli çalışan bir güncelleme zamanlayıcısı yoktur.

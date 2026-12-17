@@ -131,8 +131,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private func apply(force: Bool) {
         let settings = Settings.load()
         guard force || settings != applied else { return }
+        if applied?.enabled != settings.enabled || applied?.pointerEnabled != settings.pointerEnabled
+            || applied?.pointer != settings.pointer || applied?.mouseProfiles != settings.mouseProfiles {
+            pointer.apply(settings)
+        }
         applied = settings
-        pointer.apply(settings)
         let tapping = tap.apply(settings)
         state.needsAccessibility = settings.needsTap && !tapping
         statusItem?.button?.appearsDisabled = !settings.enabled
@@ -145,8 +148,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func retryPermission() {
-        guard state.needsAccessibility, canFilterInput() else { return }
-        state.needsAccessibility = Settings.load().needsTap && !tap.apply(Settings.load())
+        guard state.needsAccessibility else { return }
+        let settings = Settings.load()
+        state.needsAccessibility = settings.needsTap && !tap.apply(settings)
     }
 
     // MARK: Menu
@@ -221,6 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             window.toolbarStyle = .preference
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.center()
             settingsWindow = window
         }
@@ -252,6 +257,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     func windowWillClose(_ notification: Notification) {
         if let window = notification.object as? NSWindow, window === updateWindow { updater.cancel() }
+        // The four SwiftUI pages hold tens of MB; a menu-bar app is mostly closed, so build them again on open.
+        if let window = notification.object as? NSWindow, window === settingsWindow {
+            DispatchQueue.main.async { self.settingsWindow = nil }
+        }
         DispatchQueue.main.async { self.updater.installAutomaticallyIfReady() }
     }
 }

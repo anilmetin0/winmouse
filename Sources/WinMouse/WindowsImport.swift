@@ -38,7 +38,7 @@ struct PointerCurve: Equatable, Sendable {
 
     /// How the curve is kept in the app's defaults: "x1 x2 x3 x4;y1 y2 y3 y4".
     init?(stored: String) {
-        let parts = stored.split(separator: ";").map { $0.split(separator: " ").compactMap { Double($0) } }
+        let parts = stored.split(separator: ";", omittingEmptySubsequences: false).map { $0.split(separator: " ").map { Double($0) ?? .nan } }
         guard parts.count == 2 else { return nil }
         self.init(x: parts[0], y: parts[1])
     }
@@ -65,8 +65,12 @@ struct WindowsMouseSettings: Equatable {
             if line.hasPrefix("SmoothMouse"), let colon = line.firstIndex(of: ":") {
                 values[String(line[..<colon])] = String(line[line.index(after: colon)...])
             } else if line.contains(":") {
-                for match in line.matches(of: /([A-Za-z0-9]+):\s*(\S+)/) {
-                    values[String(match.output.1)] = String(match.output.2)
+                let parts = line.split(separator: ":", omittingEmptySubsequences: false)
+                for (before, after) in zip(parts, parts.dropFirst()) {
+                    if let key = before.split(whereSeparator: \.isWhitespace).last,
+                       let value = after.split(whereSeparator: \.isWhitespace).first {
+                        values[String(key)] = String(value)
+                    }
                 }
             } else {
                 let fields = line.split(whereSeparator: \.isWhitespace)
@@ -78,7 +82,8 @@ struct WindowsMouseSettings: Equatable {
             return text.lowercased().hasPrefix("0x") ? Int(text.dropFirst(2), radix: 16) : Int(text)
         }
         func bytes(_ key: String) -> [UInt8]? {
-            guard let text = values[key]?.filter({ !$0.isWhitespace }), text.count % 2 == 0 else { return nil }
+            guard let text = values[key]?.filter({ !$0.isWhitespace }), text.count == 40 * 2,
+                  text.allSatisfy(\.isHexDigit) else { return nil }
             var bytes: [UInt8] = []
             var at = text.startIndex
             while at < text.endIndex {
@@ -90,7 +95,7 @@ struct WindowsMouseSettings: Equatable {
             return bytes
         }
         speed = integer("MouseSensitivity").flatMap { (1...20).contains($0) ? $0 : nil }
-        precision = integer("MouseSpeed").map { $0 >= 1 }
+        precision = integer("MouseSpeed").flatMap { $0 < 0 ? nil : $0 >= 1 }
         if let x = bytes("SmoothMouseXCurve"), let y = bytes("SmoothMouseYCurve") {
             curve = PointerCurve(registryX: x, registryY: y)
         }

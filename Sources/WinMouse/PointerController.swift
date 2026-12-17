@@ -59,9 +59,9 @@ final class PointerController {
         var remaining = driven
         if let lookup = serviceLookup() {
             for (id, entry) in driven {
-                if let service = lookup(id) {
+                if let service = lookup(id), isExternalMouse(service) {
                     if restore(service, entry.originals) { remaining[id] = nil }
-                } else { remaining[id] = nil }  // a disconnected service no longer has overrides
+                }
             }
         }
         driven = remaining
@@ -88,73 +88,70 @@ final class PointerController {
         // In a session in the background, another user's WinMouse owns the mice: its backups would
         // look like a crashed run of ours and get undone.
         guard sessionActive, let lookup = serviceLookup() else { return }
-        let wanted = settings.enabled && settings.pointerEnabled && sessionActive
-        var next: [UInt64: (originals: Originals, mouse: ConnectedMouse)] = [:]
-        for id in mouseServiceIDs() {
-            guard let service = lookup(id) else { continue }  // hidd hasn't built it yet
-            var entry = driven[id]
-            if entry == nil, let leftover = Originals(leftOn: service) {
-                guard restore(service, leftover) else { continue }
-            }
-            guard wanted else {
-                if let entry, !restore(service, entry.originals) { next[id] = entry }
+        guard let ids = mouseServiceIDs() else { return }
+        let wanted = settings.enabled && settings.pointerEnabled
+        driven = driven.filter { ids.contains($0.key) }
+        for id in ids {
+            guard let service = lookup(id), isExternalMouse(service) else { continue }
+            let previous = driven[id]
+            if previous == nil, let leftover = Originals(leftOn: service), !restore(service, leftover) {
+                driven[id] = (leftover, connectedMouse(service))
                 continue
             }
-            if entry == nil, isExternalMouse(service) {
-                entry = (Originals(service), connectedMouse(service))
+            guard wanted else {
+                if let previous, restore(service, previous.originals) { driven[id] = nil }
+                continue
             }
-            if let entry {
-                if drive(service, entry.originals, settings.mouseProfiles[entry.mouse.id] ?? settings.pointer) {
-                    next[id] = entry
-                } else {
-                    log.error("\(entry.mouse.name, privacy: .public): hidd refused the Windows curve")
-                }
+            let entry = previous ?? (originals: Originals(service), mouse: connectedMouse(service))
+            let profile = settings.mouseProfiles[entry.mouse.id] ?? settings.pointer
+            switch drive(service, entry.originals, profile) {
+            case .applied: driven[id] = entry
+            case .unchanged: log.error("Could not prepare the Windows curve for \(entry.mouse.name, privacy: .public)")
+            case .writeFailed:
+                log.error("\(entry.mouse.name, privacy: .public): hidd refused the Windows curve")
+                driven[id] = restore(service, entry.originals) ? nil : entry
             }
         }
-        driven = next
         publish()
     }
 
-    /// Gives `service` the Windows curve unless it has it already (macos-hid.md §2.3). When hidd
-    /// refuses a write, the service gets its own values back and this returns false.
-    private func drive(_ service: IOHIDServiceClient, _ originals: Originals, _ profile: PointerProfile) -> Bool {
+    private enum DriveResult { case applied, unchanged, writeFailed }
+
+    private func drive(_ service: IOHIDServiceClient, _ originals: Originals, _ profile: PointerProfile) -> DriveResult {
         // The filter falls back to 400 dpi as well (IOHIDPointerScrollFilter.cpp:804-812).
         let fixed = (property(service, "HIDPointerResolution") as? NSNumber)?.int32Value ?? 0
         let resolution = fixed > 0 ? Double(fixed) / 65536 : 400
-        let table = appleTable(speed: profile.speed, epp: profile.precision,
+        guard let table = appleTable(speed: profile.speed, epp: profile.precision,
                                systemScale: Double(profile.systemScale) / 100, screenScale: Double(profile.screenScale) / 100,
-                               curve: profile.curve, resolution: resolution)
+                               curve: profile.curve, resolution: resolution) else { return .unchanged }
         if property(service, typeKey) as? String == indexKey,
            property(service, tableKey) as? Data == table,
            (property(service, indexKey) as? NSNumber)?.int32Value == appleTableIndex,
            (property(service, algorithmKey) as? NSNumber)?.int32Value == 0,
            (property(service, rateKey) as? NSNumber)?.int32Value ?? 0 == 0,
            (property(service, multiplierKey) as? NSNumber)?.int32Value ?? unitMultiplier == unitMultiplier {
-            return true
+            return .applied
         }
         log.info("\(property(service, "Product") as? String ?? "?", privacy: .public): Windows curve, speed \(profile.speed), precision \(profile.precision), scale \(profile.systemScale) % on \(profile.screenScale) %, \(resolution) dpi")
         // The backup first, so a crash after any later write can be undone. The index before the
         // type that points the filter at it, and the algorithm last, because setting it rebuilds the
         // filter's curve from everything else. A report rate or a speed multiplier would scale the
         // speed the table looks up, which Windows never does (macos-hid.md §1.3).
-        guard set(service, backupKey, originals.backup),
-              set(service, rateKey, NSNumber(value: Int32(0))),
+        guard set(service, backupKey, originals.backup) else { return .unchanged }
+        guard set(service, rateKey, NSNumber(value: Int32(0))),
               set(service, multiplierKey, NSNumber(value: unitMultiplier)),
               set(service, indexKey, NSNumber(value: appleTableIndex)),
               set(service, tableKey, table as CFData),
               set(service, typeKey, indexKey as CFString),
               set(service, algorithmKey, NSNumber(value: Int32(0)))  // table
-        else {
-            restore(service, originals)
-            return false
-        }
-        return true
+        else { return .writeFailed }
+        return .applied
     }
 
     /// Puts back what `drive` changed (macos-hid.md §3). A key can't be removed from a service, so a
     /// missing table comes back as Apple's built-in one and a missing algorithm as 2 (default), which
     /// the filter treats like absent ones. Our index key stays behind, read by nothing.
-    @discardableResult private func restore(_ service: IOHIDServiceClient, _ originals: Originals) -> Bool {
+    private func restore(_ service: IOHIDServiceClient, _ originals: Originals) -> Bool {
         guard set(service, tableKey, (originals.table ?? appleDefaultTable) as CFData),
               set(service, typeKey, mouseType as CFString),
               set(service, algorithmKey, NSNumber(value: originals.algorithm ?? 2)),
@@ -169,7 +166,8 @@ final class PointerController {
 
     private func publish() {
         // Two of the same model share an ID, and so one entry and one set of settings.
-        let connected = Set(driven.values.map(\.mouse)).sorted { $0.name < $1.name }
+        let connected = Dictionary(driven.values.map { ($0.mouse.id, $0.mouse) },
+                                   uniquingKeysWith: { $0.name < $1.name ? $0 : $1 }).values.sorted { $0.name < $1.name }
         guard connected != mice else { return }
         mice = connected
         onMiceChange?()
@@ -268,9 +266,10 @@ private func connectedMouse(_ service: IOHIDServiceClient) -> ConnectedMouse {
 /// itself matches; the built-in trackpad reports one too but is Built-In; trackpads use their own
 /// acceleration type (macos-hid.md §1.1, §4).
 private func isExternalMouse(_ service: IOHIDServiceClient) -> Bool {
-    IOHIDServiceClientConformsTo(service, 1, 2) != 0
-        && (property(service, "Built-In") as? NSNumber)?.boolValue != true
-        && property(service, typeKey) as? String == mouseType
+    guard IOHIDServiceClientConformsTo(service, 1, 2) != 0,
+          (property(service, "Built-In") as? NSNumber)?.boolValue != true else { return false }
+    let type = property(service, typeKey) as? String
+    return type == mouseType || type == indexKey  // a crash can leave our own type installed
 }
 
 private func property(_ service: IOHIDServiceClient, _ key: String) -> CFTypeRef? {
@@ -297,15 +296,17 @@ private func mouseMatching() -> CFDictionary {
 }
 
 /// Registry IDs of those services; hidd's service for a device carries the same ID.
-private func mouseServiceIDs() -> [UInt64] {
+private func mouseServiceIDs() -> Set<UInt64>? {
     var iterator: io_iterator_t = 0
-    guard IOServiceGetMatchingServices(kIOMainPortDefault, mouseMatching(), &iterator) == KERN_SUCCESS else { return [] }
+    guard IOServiceGetMatchingServices(kIOMainPortDefault, mouseMatching(), &iterator) == KERN_SUCCESS else { return nil }
     defer { IOObjectRelease(iterator) }
-    var ids: [UInt64] = []
+    var ids = Set<UInt64>()
     while case let entry = IOIteratorNext(iterator), entry != 0 {
         var id: UInt64 = 0
-        if IORegistryEntryGetRegistryEntryID(entry, &id) == KERN_SUCCESS { ids.append(id) }
+        let result = IORegistryEntryGetRegistryEntryID(entry, &id)
         IOObjectRelease(entry)
+        guard result == KERN_SUCCESS else { return nil }
+        ids.insert(id)
     }
     return ids
 }

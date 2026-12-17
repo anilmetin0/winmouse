@@ -10,7 +10,7 @@ final class Updater: ObservableObject {
     @Published private(set) var phase: Phase = .current
     private var task: Task<Void, Never>?
     private var automaticOperation = false
-    private var previousAutomatic = true
+    private var previousAutomatic = UserDefaults.standard.object(forKey: Settings.Key.automaticUpdates) as? Bool ?? true
     private var ready: (work: URL, release: UpdateManifest, brew: URL?, automatic: Bool)?
     var canRestartAutomatically: (@MainActor () -> Bool)?
     private let lastCheckKey = "lastUpdateCheck", attemptedKey = "automaticUpdateAttempt"
@@ -44,8 +44,7 @@ final class Updater: ObservableObject {
     func installAutomaticallyIfReady() {
         guard let ready, ready.automatic, automaticEnabled, !busy,
               canRestartAutomatically?() == true else { return }
-        do { try handOff(ready) }
-        catch { phase = .failed(error.localizedDescription); discardPrepared() }
+        handOff(ready)
     }
 
     func discardPrepared() {
@@ -113,8 +112,7 @@ final class Updater: ObservableObject {
     func install(_ release: UpdateManifest, automatic: Bool = false) {
         guard case .available = phase else { return }
         if let ready, ready.release == release {
-            do { try handOff(ready) }
-            catch { phase = .failed(error.localizedDescription); discardPrepared() }
+            handOff(ready)
             return
         }
         automaticOperation = automatic
@@ -158,14 +156,14 @@ final class Updater: ObservableObject {
                 handedOff = true
                 phase = .available(release)
                 if automatic { installAutomaticallyIfReady() }
-                else if let ready { try handOff(ready) }
+                else if let ready { handOff(ready) }
             } catch {
                 if !Task.isCancelled { phase = .failed(error.localizedDescription) }
             }
         }
     }
 
-    private func handOff(_ prepared: (work: URL, release: UpdateManifest, brew: URL?, automatic: Bool)) throws {
+    private func handOff(_ prepared: (work: URL, release: UpdateManifest, brew: URL?, automatic: Bool)) {
         let helper = Process()
         helper.executableURL = prepared.work.appendingPathComponent("WinMouseUpdater")
         helper.arguments = [String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundleURL.path,
@@ -173,7 +171,12 @@ final class Updater: ObservableObject {
         helper.standardInput = FileHandle.nullDevice
         helper.standardOutput = FileHandle.nullDevice
         helper.standardError = FileHandle.nullDevice
-        try helper.run()
+        do { try helper.run() }
+        catch {
+            discardPrepared()
+            phase = .failed(error.localizedDescription)
+            return
+        }
         if prepared.automatic { UserDefaults.standard.set(prepared.release.version, forKey: attemptedKey) }
         ready = nil
         phase = .installing
