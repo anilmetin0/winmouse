@@ -9,6 +9,8 @@ and the date, and it becomes the release notes on GitHub.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-17
+
 ### Added
 
 - Import from Windows (Settings > General) shows a PowerShell command to run on the Windows PC
@@ -37,12 +39,18 @@ and the date, and it becomes the release notes on GitHub.
 - The permission check no longer relies on a cached macOS answer, which can stay out of date
   after the permission is given or taken away. WinMouse now tests it directly.
 - Wheel scrolling recovers on the next notch when the display stops sending frames.
-
 - An update check that could not reach GitHub no longer counts as the day's check. WinMouse asks
   again the next time it starts, the Mac wakes or its menu opens, instead of a day later.
 - A disk image that could not be mounted or an app that could not be copied during an update no
   longer reports that the download contains the wrong WinMouse version. Each failure now has its own
   message, and a failed checksum tool reports a verification failure.
+
+### Validation
+
+- Self-tests cover the Windows import parser, imported curves, display scales and the curve table.
+  The native scroll delivery test passes. The settings window was checked on macOS 27.3.
+- Not yet checked on a physical mouse: the faster high-speed movement from #4, per-mouse
+  settings with two mice, and the permission prompt after updating on macOS 27.3.
 
 ## [0.3.1] - 2026-11-09
 
@@ -160,7 +168,8 @@ First public release.
 - A universal build for Apple Silicon and Intel, distributed as a disk image with a SHA-256
   checksum.
 
-[Unreleased]: https://github.com/anilmetin0/winmouse/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/anilmetin0/winmouse/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/anilmetin0/winmouse/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/anilmetin0/winmouse/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/anilmetin0/winmouse/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/anilmetin0/winmouse/compare/v0.1.0...v0.2.0
