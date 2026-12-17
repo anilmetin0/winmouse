@@ -18,7 +18,7 @@ mkdir -p build
 
 # Reference math, event mapping and update file checks; no event tap or HID writes.
 TESTED=(Sources/WinMouse/WindowsPointer.swift Sources/WinMouse/WindowsImport.swift Sources/WinMouse/ScrollAnimation.swift
-        Sources/WinMouse/WheelEvents.swift Sources/WinMouse/Buttons.swift Sources/Shared/UpdateSupport.swift)
+        Sources/WinMouse/WheelEvents.swift Sources/WinMouse/Buttons.swift Sources/WinMouse/Settings.swift Sources/Shared/UpdateSupport.swift)
 "${SWIFTC[@]}" -target "arm64-apple-macos$MIN" "${TESTED[@]}" Sources/SelfTest/*.swift -o build/selftest
 build/selftest
 [[ "${1:-}" == "selftest" ]] && exit 0
