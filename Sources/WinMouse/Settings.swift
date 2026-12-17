@@ -13,8 +13,7 @@ struct PointerProfile: Equatable, Sendable {
     var curve = PointerCurve.windows  // SmoothMouseXCurve/YCurve, imported or edited
 
     /// Read from the keys under `prefix`: "" for the shared profile, `mousePrefix(id)` for one mouse.
-    static func load(prefix: String) -> PointerProfile {
-        let defaults = UserDefaults.standard
+    static func load(prefix: String, from defaults: UserDefaults = .standard) -> PointerProfile {
         let fallback = PointerProfile()
         func int(_ key: String, _ range: ClosedRange<Int>, _ initial: Int) -> Int {
             defaults.object(forKey: prefix + key) == nil ? initial : min(max(defaults.integer(forKey: prefix + key), range.lowerBound), range.upperBound)
@@ -28,8 +27,7 @@ struct PointerProfile: Equatable, Sendable {
     }
 
     /// Writes every key under `prefix`, as a new per-mouse profile starts from the shared one.
-    func save(prefix: String) {
-        let defaults = UserDefaults.standard
+    func save(prefix: String, to defaults: UserDefaults = .standard) {
         defaults.set(speed, forKey: prefix + Settings.Key.pointerSpeed)
         defaults.set(precision, forKey: prefix + Settings.Key.enhancePointerPrecision)
         defaults.set(systemScale, forKey: prefix + Settings.Key.windowsScale)
@@ -37,10 +35,10 @@ struct PointerProfile: Equatable, Sendable {
         defaults.set(curve.stored, forKey: prefix + Settings.Key.pointerCurve)
     }
 
-    static func remove(prefix: String) {
+    static func remove(prefix: String, from defaults: UserDefaults = .standard) {
         for key in [Settings.Key.pointerSpeed, Settings.Key.enhancePointerPrecision, Settings.Key.windowsScale,
                     Settings.Key.windowsScreenScale, Settings.Key.pointerCurve] {
-            UserDefaults.standard.removeObject(forKey: prefix + key)
+            defaults.removeObject(forKey: prefix + key)
         }
     }
 }
@@ -109,13 +107,12 @@ struct Settings: Equatable, Sendable {
         ])
     }
 
-    static func load() -> Settings {
-        let defaults = UserDefaults.standard
+    static func load(from defaults: UserDefaults = .standard) -> Settings {
         return Settings(
             enabled: defaults.bool(forKey: Key.enabled),
             pointerEnabled: defaults.bool(forKey: Key.pointerEnabled),
-            pointer: .load(prefix: ""),
-            mouseProfiles: Dictionary((defaults.stringArray(forKey: Key.mouseProfiles) ?? []).map { ($0, .load(prefix: mousePrefix($0))) },
+            pointer: .load(prefix: "", from: defaults),
+            mouseProfiles: Dictionary((defaults.stringArray(forKey: Key.mouseProfiles) ?? []).map { ($0, .load(prefix: mousePrefix($0), from: defaults)) },
                                       uniquingKeysWith: { first, _ in first }),
             scrollEnabled: defaults.bool(forKey: Key.scrollEnabled),
             scrollLines: min(max(defaults.integer(forKey: Key.scrollLines), 1), 100),

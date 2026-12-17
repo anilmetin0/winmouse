@@ -18,6 +18,7 @@ func check(_ ok: Bool, _ what: @autoclosure () -> String, file: StaticString = #
 
 pointerTests()
 importTests()
+profileTests()
 scrollTests()
 buttonTests()
 updateTests()

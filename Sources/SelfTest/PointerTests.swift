@@ -163,3 +163,37 @@ func importTests() {
         check(table?.count == 4 + 4 + 2 + 4 + 2 + 5 * 8, "steep curve, scale \(system): \(table?.count ?? 0) bytes")
     }
 }
+
+/// Per-mouse pointer settings are kept under their own keys and come back after a restart.
+func profileTests() {
+    let suite = "io.github.anilmetin0.winmouse.selftest.\(getpid())"
+    guard let defaults = UserDefaults(suiteName: suite) else { return check(false, "test defaults") }
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    check(Settings.load(from: defaults).pointer == PointerProfile(), "missing keys read as the Windows defaults")
+    check(Settings.load(from: defaults).mouseProfiles.isEmpty, "no mouse has its own settings at first")
+
+    var shared = PointerProfile()
+    shared.speed = 12
+    shared.save(prefix: "", to: defaults)
+    var own = PointerProfile(speed: 7, precision: false, systemScale: 125, screenScale: 100,
+                             curve: PointerCurve(x: [1, 2, 3, 40], y: [1, 4, 19, 450])!)
+    own.save(prefix: mousePrefix("2821-6772"), to: defaults)
+    defaults.set(["2821-6772"], forKey: Settings.Key.mouseProfiles)
+
+    let loaded = Settings.load(from: defaults)
+    check(loaded.pointer.speed == 12, "the shared profile reads back: \(loaded.pointer)")
+    check(loaded.mouseProfiles["2821-6772"] == own, "a mouse's own profile reads back: \(String(describing: loaded.mouseProfiles["2821-6772"]))")
+    check(loaded.mouseProfiles["1-1"] == nil, "another mouse uses the shared profile")
+
+    defaults.set(99, forKey: mousePrefix("2821-6772") + Settings.Key.pointerSpeed)
+    defaults.set("broken", forKey: mousePrefix("2821-6772") + Settings.Key.pointerCurve)
+    own = Settings.load(from: defaults).mouseProfiles["2821-6772"]!
+    check(own.speed == 20 && own.curve == .windows, "out-of-range values are clamped and a broken curve falls back")
+
+    PointerProfile.remove(prefix: mousePrefix("2821-6772"), from: defaults)
+    defaults.set([String](), forKey: Settings.Key.mouseProfiles)
+    check(Settings.load(from: defaults).mouseProfiles.isEmpty
+          && defaults.object(forKey: mousePrefix("2821-6772") + Settings.Key.pointerSpeed) == nil,
+          "dropping a mouse's own settings removes its keys")
+}
