@@ -1,14 +1,62 @@
 import AppKit
 
+/// The Windows pointer settings, shared by every mouse or kept for one.
+struct PointerProfile: Equatable, Sendable {
+    var speed = 10                 // Windows MouseSensitivity, 1...20
+    var precision = true           // Windows "Enhance pointer precision"
+    var systemScale = 100          // Windows' system scale in %, AppliedDPI / 96
+    var screenScale = 100          // the scale of the screen used on Windows, in %
+    var curve = PointerCurve.windows  // SmoothMouseXCurve/YCurve, imported or edited
+
+    /// Read from the keys under `prefix`: "" for the shared profile, `mousePrefix(id)` for one mouse.
+    static func load(prefix: String) -> PointerProfile {
+        let defaults = UserDefaults.standard
+        let fallback = PointerProfile()
+        func int(_ key: String, _ range: ClosedRange<Int>, _ initial: Int) -> Int {
+            defaults.object(forKey: prefix + key) == nil ? initial : min(max(defaults.integer(forKey: prefix + key), range.lowerBound), range.upperBound)
+        }
+        return PointerProfile(
+            speed: int(Settings.Key.pointerSpeed, 1...20, fallback.speed),
+            precision: defaults.object(forKey: prefix + Settings.Key.enhancePointerPrecision) as? Bool ?? fallback.precision,
+            systemScale: int(Settings.Key.windowsScale, 100...500, fallback.systemScale),
+            screenScale: int(Settings.Key.windowsScreenScale, 100...500, fallback.screenScale),
+            curve: defaults.string(forKey: prefix + Settings.Key.pointerCurve).flatMap(PointerCurve.init(stored:)) ?? fallback.curve)
+    }
+
+    /// Writes every key under `prefix`, as a new per-mouse profile starts from the shared one.
+    func save(prefix: String) {
+        let defaults = UserDefaults.standard
+        defaults.set(speed, forKey: prefix + Settings.Key.pointerSpeed)
+        defaults.set(precision, forKey: prefix + Settings.Key.enhancePointerPrecision)
+        defaults.set(systemScale, forKey: prefix + Settings.Key.windowsScale)
+        defaults.set(screenScale, forKey: prefix + Settings.Key.windowsScreenScale)
+        defaults.set(curve.stored, forKey: prefix + Settings.Key.pointerCurve)
+    }
+
+    static func remove(prefix: String) {
+        for key in [Settings.Key.pointerSpeed, Settings.Key.enhancePointerPrecision, Settings.Key.windowsScale,
+                    Settings.Key.windowsScreenScale, Settings.Key.pointerCurve] {
+            UserDefaults.standard.removeObject(forKey: prefix + key)
+        }
+    }
+}
+
+/// A mouse as the settings know it: vendor and product ID, so the same model shares its settings.
+struct ConnectedMouse: Hashable, Sendable {
+    let id: String
+    let name: String
+}
+
+/// Where one mouse's own pointer settings live in the app's defaults.
+func mousePrefix(_ id: String) -> String { "mouse.\(id)." }
+
 /// What the user can change, named and defaulted like the Windows settings they mirror.
 /// Lives in the app's own defaults domain; nothing is ever written to the global domain.
 struct Settings: Equatable, Sendable {
     var enabled = true                  // menu bar switch: off puts everything back to macOS
     var pointerEnabled = true           // off: external mice keep macOS pointer behaviour
-    var pointerSpeed = 10               // Windows MouseSensitivity, 1...20
-    var enhancePointerPrecision = true  // Windows "Enhance pointer precision"
-    var windowsScale = 100              // Windows' system scale in %, AppliedDPI / 96
-    var windowsScreenScale = 100        // the scale of the screen used on Windows, in %
+    var pointer = PointerProfile()      // for every mouse without its own
+    var mouseProfiles: [String: PointerProfile] = [:]  // by `ConnectedMouse.id`
     var scrollEnabled = true            // off: the wheel keeps macOS behaviour
     var scrollLines = 3                 // Windows "Lines to scroll at a time", 1...100
     var scrollChars = 3                 // Windows "Characters to scroll horizontally", 1...100
@@ -21,11 +69,13 @@ struct Settings: Equatable, Sendable {
     enum Key {
         static let enabled = "enabled", pointerEnabled = "pointerEnabled", pointerSpeed = "pointerSpeed"
         static let enhancePointerPrecision = "enhancePointerPrecision", windowsScale = "windowsScale"
-        static let windowsScreenScale = "windowsScreenScale"
+        static let windowsScreenScale = "windowsScreenScale", pointerCurve = "pointerCurve"
         static let scrollEnabled = "scrollEnabled"
         static let scrollLines = "scrollLines", scrollChars = "scrollChars", smoothScrolling = "smoothScrolling"
         static let naturalDirection = "naturalDirection", sideButtons = "sideButtons", controlZoom = "controlZoom"
         static let automaticUpdates = "automaticUpdates"
+        static let mouseProfiles = "mouseProfiles"  // the IDs of mice with their own pointer settings
+        static func mouseName(_ id: String) -> String { mousePrefix(id) + "name" }
     }
 
     /// Whether anything needs the event tap, and so Accessibility access.
@@ -39,10 +89,11 @@ struct Settings: Equatable, Sendable {
         UserDefaults.standard.register(defaults: [
             Key.enabled: initial.enabled,
             Key.pointerEnabled: initial.pointerEnabled,
-            Key.pointerSpeed: initial.pointerSpeed,
-            Key.enhancePointerPrecision: initial.enhancePointerPrecision,
-            Key.windowsScale: initial.windowsScale,
-            Key.windowsScreenScale: initial.windowsScreenScale,
+            Key.pointerSpeed: initial.pointer.speed,
+            Key.enhancePointerPrecision: initial.pointer.precision,
+            Key.windowsScale: initial.pointer.systemScale,
+            Key.windowsScreenScale: initial.pointer.screenScale,
+            Key.pointerCurve: initial.pointer.curve.stored,
             Key.scrollEnabled: initial.scrollEnabled,
             Key.scrollLines: initial.scrollLines,
             Key.scrollChars: initial.scrollChars,
@@ -59,10 +110,9 @@ struct Settings: Equatable, Sendable {
         return Settings(
             enabled: defaults.bool(forKey: Key.enabled),
             pointerEnabled: defaults.bool(forKey: Key.pointerEnabled),
-            pointerSpeed: min(max(defaults.integer(forKey: Key.pointerSpeed), 1), 20),
-            enhancePointerPrecision: defaults.bool(forKey: Key.enhancePointerPrecision),
-            windowsScale: min(max(defaults.integer(forKey: Key.windowsScale), 100), 500),
-            windowsScreenScale: min(max(defaults.integer(forKey: Key.windowsScreenScale), 100), 500),
+            pointer: .load(prefix: ""),
+            mouseProfiles: Dictionary((defaults.stringArray(forKey: Key.mouseProfiles) ?? []).map { ($0, .load(prefix: mousePrefix($0))) },
+                                      uniquingKeysWith: { first, _ in first }),
             scrollEnabled: defaults.bool(forKey: Key.scrollEnabled),
             scrollLines: min(max(defaults.integer(forKey: Key.scrollLines), 1), 100),
             scrollChars: min(max(defaults.integer(forKey: Key.scrollChars), 1), 100),

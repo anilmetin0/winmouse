@@ -51,6 +51,10 @@ final class MouseTap: NSObject, @unchecked Sendable {
     private var groupedScroll = false
     private var held: [Int64: (keys: KeyStroke, pid: pid_t?)] = [:]
     private var zoomTaken = false         // macOS zoom already uses Control + wheel
+    private var failedChecks = 0          // permission checks failed in a row
+    /// One source for every shortcut we post, so the events carry the HID state and keyboard type
+    /// Wine and CrossOver track keys by, without a new source per event (LinearMouse #1370, #1505).
+    private let keySource = CGEventSource(stateID: .hidSystemState)
 
     override init() {
         super.init()
@@ -72,7 +76,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
 
     /// Main thread. Starts, updates or stops the tap; false when it is wanted but can't run.
     @discardableResult func apply(_ settings: Settings) -> Bool {
-        guard settings.needsTap && AXIsProcessTrusted() else {
+        guard settings.needsTap && canFilterInput() else {
             stop()
             return false
         }
@@ -148,19 +152,23 @@ final class MouseTap: NSObject, @unchecked Sendable {
     }
 
     /// Engine thread, every 5 s: re-enables a tap macOS switched off without an event (macos-hid.md
-    /// §6), and removes the tap at once when Accessibility is revoked, because a tap left running
-    /// without it froze all input in Mos (existing-apps.md §3.4).
+    /// §6), and removes the tap when Accessibility is revoked, because a tap left running without it
+    /// froze all input in Mos (existing-apps.md §3.4). Two failed checks in a row, so one slow answer
+    /// from WindowServer doesn't switch the wheel off (Mos #1100).
     private func checkHealth() {
         guard let tap else { return }
-        if !AXIsProcessTrusted() {
+        failedChecks = canFilterInput() ? 0 : failedChecks + 1
+        if failedChecks >= 2 {
+            failedChecks = 0
             shutDown()
             DispatchQueue.main.async {
                 self.stop()
                 self.onPermissionLost?()
             }
-        } else {
+        } else if failedChecks == 0 {
             if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
-            zoomTaken = accessibilityZoomUsesControlWheel()  // macOS Zoom has no change notification
+            // macOS Zoom has no change notification; its setting matters only while we zoom.
+            if settings.controlZoom { zoomTaken = accessibilityZoomUsesControlWheel() }
         }
     }
 
@@ -286,6 +294,10 @@ final class MouseTap: NSObject, @unchecked Sendable {
         self.flags = outputFlags  // so no app turns our events sideways again
 
         let now = max(CACurrentMediaTime(), lastFrame)  // never behind what the last frame posted
+        // A link that runs but sends no frames would swallow the wheel (Mos #1096): get a new one.
+        if let link, !link.isPaused, lastFrame > 0, CACurrentMediaTime() - lastFrame > 0.25 {
+            DispatchQueue.main.async { self.replaceLink() }
+        }
         if settings.smoothScrolling, let link {
             if dy != 0 { vertical.animation.notch(at: now, distance: dy) }
             if dx != 0 { horizontal.animation.notch(at: now, distance: dx) }
@@ -392,11 +404,25 @@ final class MouseTap: NSObject, @unchecked Sendable {
     /// modifiers can't turn it into another shortcut.
     private func postKeys(_ keys: KeyStroke) {
         for down in [true, false] {
-            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: keys.code, keyDown: down) else { return }
+            guard let event = CGEvent(keyboardEventSource: keySource, virtualKey: keys.code, keyDown: down) else { return }
             event.flags = keys.flags
             event.post(tap: .cgSessionEventTap)
         }
     }
+}
+
+/// Whether macOS lets this process filter input, which needs Accessibility. AXIsProcessTrusted
+/// answers from a cache that can keep an old answer either way after the switch changes (Mos
+/// d99705b, LinearMouse #1442), so this creates a tap, which fails without the permission. It
+/// asks for no events, so it never sees input.
+func canFilterInput() -> Bool {
+    guard let probe = CGEvent.tapCreate(
+        tap: .cgAnnotatedSessionEventTap, place: .tailAppendEventTap, options: .defaultTap,
+        eventsOfInterest: CGEventMask(1) << CGEventType.null.rawValue,
+        callback: { _, _, event, _ in Unmanaged.passUnretained(event) }, userInfo: nil)
+    else { return false }
+    CFMachPortInvalidate(probe)
+    return true
 }
 
 /// What the tap needs to know about the active app, read on the main thread.

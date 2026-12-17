@@ -9,11 +9,6 @@ import Foundation
 // macOS also measures speed as floor(√(dx² + dy²)) instead of max + min/2, so a diagonal move looks
 // up a speed up to 11.8 % lower (windows-pointer.md §1.2, macos-hid.md §1.4).
 
-/// SmoothMouseXCurve and SmoothMouseYCurve points 1-4, the Windows 8/8.1/10/11 defaults as the
-/// registry's exact 16.16 values; point 0 is (0, 0) (windows-pointer.md §1.3).
-private let curveX = ([0x6E15, 0x1_4000, 0x3_DC29, 0x28_0000] as [Double]).map { $0 / 65536 }
-private let curveY = ([0x1_11FD, 0x4_2400, 0x12_FC00, 0x1BB_C000] as [Double]).map { $0 / 65536 }
-
 /// The slider's factor with Enhance pointer precision off, for MouseSensitivity 1...20 (§2).
 func eppOffFactor(_ speed: Int) -> Double {
     speed <= 2 ? Double(speed) / 32 : speed <= 10 ? Double(speed - 2) / 8 : Double(speed - 6) / 4
@@ -24,15 +19,18 @@ func eppOffFactor(_ speed: Int) -> Double {
 /// Windows' system scale (AppliedDPI = 96 × `systemScale`). On a monitor at `screenScale` that is
 /// 1/`screenScale` as many logical pixels, which are emitted as macOS points (§1.4, §1.9, §2, §6).
 /// EPP off: one straight line, which Windows scales per monitor, so it is the same in logical pixels.
-private func windowsKnots(speed: Int, epp: Bool, scale: (system: Double, screen: Double)) -> [(counts: Double, points: Double)] {
+/// The curve is Windows' SmoothMouseXCurve and SmoothMouseYCurve (§1.3), the default unless imported.
+private func windowsKnots(speed: Int, epp: Bool, scale: (system: Double, screen: Double),
+                          curve: PointerCurve) -> [(counts: Double, points: Double)] {
     guard epp else { return [(1, eppOffFactor(speed))] }
     let k = max(1, scale.system) / scale.screen * 0.8 * Double(speed) / 10
-    return zip(curveX, curveY).map { (3.5 * $0, k * $1) }
+    return zip(curve.x, curve.y).map { (3.5 * $0, k * $1) }
 }
 
 /// Points per report for `counts` per report, interpolated between knots as Windows does (§1.5).
-func windowsPoints(_ counts: Double, speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Double = 1) -> Double {
-    let knots = windowsKnots(speed: speed, epp: epp, scale: (systemScale, screenScale))
+func windowsPoints(_ counts: Double, speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Double = 1,
+                   curve: PointerCurve = .windows) -> Double {
+    let knots = windowsKnots(speed: speed, epp: epp, scale: (systemScale, screenScale), curve: curve)
     var start = (counts: 0.0, points: 0.0)
     for (i, end) in knots.enumerated() {
         if counts <= end.counts || i == knots.count - 1 {
@@ -51,12 +49,15 @@ let appleTableIndex: Int32 = 0x1_0000
 /// big-endian 16.16, signature "@200", one curve. The filter turns a point (x, y) into
 /// (x · resolution / 67 counts, y · 96 / 67 points), joins the points from the origin and extends
 /// the last segment, so each knot is stored as x = counts · 67 / resolution, y = points · 67 / 96.
-func appleTable(speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Double = 1, resolution: Double) -> Data {
+func appleTable(speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Double = 1,
+                curve: PointerCurve = .windows, resolution: Double) -> Data {
+    let curveKnots = epp ? windowsKnots(speed: speed, epp: true, scale: (systemScale, screenScale), curve: curve) : []
     // A far knot on the extended line keeps the extension exact in 16.16; EPP off needs only that.
     // ponytail: 1024 counts fits 16.16 for resolutions above 2 dpi; a lower one gets a clamped knot.
-    let far = (counts: 1024.0, points: windowsPoints(1024, speed: speed, epp: epp,
-                                                                systemScale: systemScale, screenScale: screenScale))
-    let knots = (epp ? windowsKnots(speed: speed, epp: true, scale: (systemScale, screenScale)) : []) + [far]
+    let farCounts = max(1024, 2 * (curveKnots.last?.counts ?? 0))
+    let far = (counts: farCounts, points: windowsPoints(farCounts, speed: speed, epp: epp,
+                                                        systemScale: systemScale, screenScale: screenScale, curve: curve))
+    let knots = curveKnots + [far]
 
     var table = Data()
     func append<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.bigEndian) { table.append(contentsOf: $0) } }

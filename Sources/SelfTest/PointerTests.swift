@@ -115,3 +115,43 @@ private func appleOutput(_ points: [(x: Double, y: Double)], _ v: Double, resolu
     guard let segment = segments.first(where: { !(v > $0.end) }) ?? segments.last else { return 0 }
     return segment.m * v + segment.b
 }
+
+/// Windows' own export, read back (the owner's Windows 11 26H2 output, 2026-12-17).
+func importTests() {
+    let owner = """
+        MouseSensitivity: 10
+        MouseSpeed: 1  Threshold1: 6  Threshold2: 10
+        SmoothMouseXCurve: 00 00 00 00 00 00 00 00 15 6E 00 00 00 00 00 00 00 40 01 00 00 00 00 00 29 DC 03 00 00 00 00 00 00 00 28 00 00 00 00 00
+        SmoothMouseYCurve: 00 00 00 00 00 00 00 00 FD 11 01 00 00 00 00 00 00 24 04 00 00 00 00 00 00 FC 12 00 00 00 00 00 00 C0 BB 01 00 00 00 00
+        WheelScrollLines: 3  WheelScrollChars: 3  MouseWheelRouting: 2
+        LogPixels: (kayıt yok)  AppliedDPI: 120
+        """
+    var got = WindowsMouseSettings(parsing: owner)
+    check(got.speed == 10 && got.precision == true && got.curve == .windows && got.scrollLines == 3
+          && got.scrollChars == 3 && got.systemScale == 125, "import of the owner's first export: \(got)")
+    let command = """
+        MouseSensitivity: 14
+        MouseSpeed: 0
+        SmoothMouseXCurve: 00 00 00 00 00 00 00 00 15 6E 00 00 00 00 00 00 00 40 01 00 00 00 00 00 29 DC 03 00 00 00 00 00 00 00 28 00 00 00 00 00
+        SmoothMouseYCurve: 000000000000000000E000000000000000C001000000000000A00200000000000080030000000000
+        WheelScrollLines: -1
+        WheelScrollChars: 5
+        AppliedDPI: 144
+        """
+    got = WindowsMouseSettings(parsing: command)
+    check(got.speed == 14 && got.precision == false && got.scrollLines == nil && got.scrollChars == 5 && got.systemScale == 150,
+          "import of the command's output: \(got)")
+    check(got.curve == PointerCurve(x: PointerCurve.windows.x, y: [0.875, 1.75, 2.625, 3.5]), "MarkC-style curve: \(String(describing: got.curve))")
+    got = WindowsMouseSettings(parsing: "    MouseSensitivity    REG_SZ    12\n    WheelScrollLines    REG_SZ    7")
+    check(got.speed == 12 && got.scrollLines == 7, "reg query output: \(got)")
+    check(WindowsMouseSettings(parsing: "hello").isEmpty, "unrelated text imports nothing")
+    check(PointerCurve(x: [1, 1, 2, 3], y: [1, 2, 3, 4]) == nil && PointerCurve(x: [1, 2, 3, 4], y: [1, -2, 3, 4]) == nil,
+          "a curve whose X does not rise, or with a negative Y, is refused")
+    check(PointerCurve(stored: PointerCurve.windows.stored) == .windows, "the stored curve reads back")
+    // An imported curve reaches the table exactly, far knot included.
+    let steep = PointerCurve(x: [1, 2, 300, 900], y: [1, 4, 1000, 2000])!
+    for (system, speed) in [(1.0, 10), (5.0, 20)] {
+        let table = appleTable(speed: speed, epp: true, systemScale: system, curve: steep, resolution: 1600)
+        check(table.count == 4 + 4 + 2 + 4 + 2 + 5 * 8, "steep curve, scale \(system): \(table.count) bytes")
+    }
+}
