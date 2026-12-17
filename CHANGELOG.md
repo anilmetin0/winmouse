@@ -29,6 +29,8 @@ and the date, and it becomes the release notes on GitHub.
 - On macOS 27.3 and later the app names the new permission section, System & App Protection
   Override. After an update it asks for the permission again on its own.
 - Turkish copy uses the Windows terms: işaretçi and düğme.
+- Opening WinMouse again from Finder, Launchpad or Spotlight shows the settings, for when the
+  menu bar icon is hidden behind the notch or a menu bar manager.
 
 ### Fixed
 
@@ -39,6 +41,7 @@ and the date, and it becomes the release notes on GitHub.
 - The permission check no longer relies on a cached macOS answer, which can stay out of date
   after the permission is given or taken away. WinMouse now tests it directly.
 - Wheel scrolling recovers on the next notch when the display stops sending frames.
+- The steps in Import from Windows wrap instead of being cut off.
 - An update check that could not reach GitHub no longer counts as the day's check. WinMouse asks
   again the next time it starts, the Mac wakes or its menu opens, instead of a day later.
 - A disk image that could not be mounted or an app that could not be copied during an update no
