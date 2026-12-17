@@ -1,6 +1,6 @@
 /* Menu bar */
 "Windows Mouse" = "Windows Faresi";
-"Allow Accessibility Access…" = "Erişilebilirlik İzni Ver…";
+"Grant Permission…" = "İzin Ver…";
 "Settings…" = "Ayarlar…";
 "Quit WinMouse" = "WinMouse'tan Çık";
 "WinMouse Settings" = "WinMouse Ayarları";
@@ -8,9 +8,9 @@
 /* Settings window. Windows' own Turkish names where they exist. */
 "WinMouse is paused." = "WinMouse duraklatıldı.";
 "Resume" = "Sürdür";
-"Pointer" = "İmleç";
-"Windows pointer movement" = "Windows imleç hareketi";
-"Pointer speed" = "İmleç hızı";
+"Pointer" = "İşaretçi";
+"Windows pointer movement" = "Windows işaretçi hareketi";
+"Pointer speed" = "İşaretçi hızı";
 "Slow" = "Yavaş";
 "Fast" = "Hızlı";
 "Enhance pointer precision" = "İşaretçi hassasiyetini artır";
@@ -19,7 +19,9 @@
 "Another app is changing the mouse: %@. Quit it so the two apps don't undo each other's settings." = "Fareyi değiştiren başka bir uygulama açık: %@. İki uygulama birbirinin ayarlarını bozmasın diye onu kapatın.";
 "Applies to %@." = "%@ için geçerli.";
 "Wheel" = "Tekerlek";
-"The wheel and the side buttons need Accessibility access." = "Tekerlek ve yan tuşlar için Erişilebilirlik izni gerekiyor.";
+"The wheel and the side buttons need permission in System Settings > %@." = "Tekerlek ve yan düğmeler için Sistem Ayarları > %@ bölümünde izin gerekiyor.";
+"System & App Protection Override" = "Sistem ve Uygulama Korumasını Geçersiz Kılma";
+"Accessibility" = "Erişilebilirlik";
 "Open System Settings…" = "Sistem Ayarları'nı Aç…";
 "Windows scrolling" = "Windows kaydırması";
 "Lines to scroll at a time" = "Bir seferde kaydırılacak satır";
@@ -30,9 +32,8 @@
 "Same as trackpad" = "İzleme dörtgeniyle aynı";
 "Control + wheel zooms" = "Control + tekerlek yakınlaştırır";
 "Buttons" = "Düğmeler";
-"Side buttons go back and forward" = "Yan tuşlar geri ve ileri gider";
-"Finder, Safari and other Apple apps go back and forward too. Games keep their own buttons." = "Finder, Safari ve diğer Apple uygulamaları da geri ve ileri gider. Oyunlar kendi tuşlarını korur.";
-"Open at login" = "Girişte aç";
+"Side buttons go back and forward" = "Yan düğmeler geri ve ileri gider";
+"Finder, Safari and other Apple apps go back and forward too. Games keep their own buttons." = "Finder, Safari ve diğer Apple uygulamaları da geri ve ileri gider. Oyunlar kendi düğmelerini korur.";
 
 /* Updates */
 "Updates" = "Güncellemeler";
@@ -52,8 +53,8 @@
 "Downloading and verifying the update…" = "Güncelleme indiriliyor ve doğrulanıyor…";
 "Installing the update…" = "Güncelleme yükleniyor…";
 "Could not update WinMouse" = "WinMouse güncellenemedi";
-"WinMouse will download the update, verify it, and restart. macOS may ask you to allow Accessibility again." = "WinMouse güncellemeyi indirip doğrulayacak ve yeniden açılacak. macOS yeniden Erişilebilirlik izni isteyebilir.";
-"Homebrew will update this copy and restart WinMouse. macOS may ask you to allow Accessibility again." = "Homebrew bu kopyayı güncelleyecek ve WinMouse yeniden açılacak. macOS yeniden Erişilebilirlik izni isteyebilir.";
+"WinMouse will download the update, verify it, and restart. macOS may ask for its permission again." = "WinMouse güncellemeyi indirip doğrulayacak ve yeniden açılacak. macOS izni yeniden isteyebilir.";
+"Homebrew will update this copy and restart WinMouse. macOS may ask for its permission again." = "Homebrew bu kopyayı güncelleyecek ve WinMouse yeniden açılacak. macOS izni yeniden isteyebilir.";
 "The update information is invalid. Your installed copy has not changed." = "Güncelleme bilgisi geçersiz. Yüklü kopya değiştirilmedi.";
 "The update could not be downloaded. Check your connection and try again." = "Güncelleme indirilemedi. Bağlantınızı kontrol edip yeniden deneyin.";
 "The downloaded file failed verification. Your installed copy has not changed." = "İndirilen dosya doğrulanamadı. Yüklü kopya değiştirilmedi.";
@@ -67,9 +68,51 @@
 "Cancelling the update…" = "Güncelleme iptal ediliyor…";
 "The update failed. Your previous copy is saved at %@." = "Güncelleme tamamlanamadı. Önceki kopya şu konumda saklanıyor: %@.";
 "This update requires a newer version of macOS." = "Bu güncelleme daha yeni bir macOS sürümü gerektiriyor.";
-"Automatic updates" = "Otomatik güncellemeler";
 "Windows system scale" = "Windows sistem ölçeği";
 "Windows screen scale" = "Windows ekran ölçeği";
 "%lld %%" = "%%%lld";
 "Windows speeds the pointer up by the scale it signed in with, AppliedDPI ÷ 96." = "Windows imleci oturum açtığı ölçekle hızlandırır (AppliedDPI ÷ 96).";
 "The scale of the screen you used on Windows." = "Windows'ta kullandığınız ekranın ölçeği.";
+
+/* Settings window, 0.3.2 */
+"General" = "Genel";
+"WinMouse" = "WinMouse";
+"Start when you log in" = "Oturum açılınca başlat";
+"Off puts the mouse back to macOS behaviour." = "Kapalıyken fare macOS'taki gibi davranır.";
+"Windows Settings" = "Windows ayarları";
+"Import from Windows…" = "Windows'tan Aktar…";
+"Import from Windows" = "Windows'tan Aktar";
+"Bring your pointer speed, precision curve and wheel settings over from a Windows PC." = "İşaretçi hızını, ivme eğrisini ve tekerlek ayarlarını bir Windows bilgisayardan alın.";
+"Install updates automatically" = "Güncellemeleri otomatik yükle";
+"Version %@" = "Sürüm %@";
+"Settings for" = "Ayarlar";
+"All mice" = "Tüm fareler";
+"Use Separate Settings" = "Ayrı Ayar Kullan";
+"Use the Settings for All Mice" = "Tüm Farelerin Ayarlarını Kullan";
+"This mouse uses the settings for all mice." = "Bu fare, tüm farelerin ayarlarını kullanıyor.";
+"Display Scale" = "Ekran ölçeği";
+"Windows speeds the pointer up by the scale it signed in with. Enter that scale and the scale of the screen you used, from Windows' Display settings." = "Windows işaretçiyi oturum açtığı ölçekle hızlandırır. Bu ölçeği ve kullandığınız ekranın ölçeğini Windows'un Ekran ayarlarından girin.";
+"Acceleration curve" = "İvme eğrisi";
+"Point" = "Nokta";
+"Speed (X)" = "Hız (X)";
+"Pointer (Y)" = "İşaretçi (Y)";
+"Windows default" = "Windows varsayılanı";
+"Custom curve" = "Özel eğri";
+"Use Windows Default" = "Windows Varsayılanına Dön";
+"The values Windows keeps as SmoothMouseXCurve and SmoothMouseYCurve. Each X must be larger than the one before it." = "Windows'un SmoothMouseXCurve ve SmoothMouseYCurve olarak sakladığı değerler. Her X bir öncekinden büyük olmalı.";
+"Only the mouse wheel changes. Trackpads and Magic Mouse keep macOS scrolling." = "Yalnızca fare tekerleği değişir. İzleme dörtgeni ve Magic Mouse macOS kaydırmasıyla kalır.";
+"1. On the Windows PC, open PowerShell, paste this command and press Enter. It prints your mouse settings and copies them." = "1. Windows bilgisayarda PowerShell'i açın, bu komutu yapıştırıp Enter'a basın. Fare ayarlarınızı yazar ve panoya kopyalar.";
+"Copy Command" = "Komutu Kopyala";
+"Copied" = "Kopyalandı";
+"2. Bring what it printed to this Mac and paste it here." = "2. Yazdığı metni bu Mac'e getirip buraya yapıştırın.";
+"No Windows mouse settings found in this text." = "Bu metinde Windows fare ayarı bulunamadı.";
+"Import" = "Aktar";
+"Found: %@." = "Bulunan: %@.";
+"pointer speed %lld" = "işaretçi hızı %lld";
+"precision on" = "hassasiyet açık";
+"precision off" = "hassasiyet kapalı";
+"default curve" = "varsayılan eğri";
+"custom curve" = "özel eğri";
+"system scale %lld %%" = "sistem ölçeği %%%lld";
+"%lld lines" = "%lld satır";
+"%lld characters" = "%lld karakter";

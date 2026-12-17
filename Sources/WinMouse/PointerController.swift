@@ -15,13 +15,13 @@ import OSLog
 /// launch can undo a run that crashed.
 @MainActor
 final class PointerController {
-    /// Product names of the mice that have the Windows curve now.
-    private(set) var mice: [String] = []
+    /// The mice that have the Windows curve now.
+    private(set) var mice: [ConnectedMouse] = []
     var onMiceChange: (@MainActor () -> Void)?
 
     private var settings = Settings(enabled: false)  // until the first `apply`
     private var sessionActive = true                 // false while another user has the screen
-    private var driven: [UInt64: (originals: Originals, name: String)] = [:]  // by registry ID
+    private var driven: [UInt64: (originals: Originals, mouse: ConnectedMouse)] = [:]  // by registry ID
     private var series = 0                           // the latest burst of passes; older ones stop
 
     init() {
@@ -93,7 +93,7 @@ final class PointerController {
         // look like a crashed run of ours and get undone.
         guard sessionActive, let lookup = serviceLookup() else { return }
         let wanted = settings.enabled && settings.pointerEnabled && sessionActive
-        var next: [UInt64: (originals: Originals, name: String)] = [:]
+        var next: [UInt64: (originals: Originals, mouse: ConnectedMouse)] = [:]
         for id in mouseServiceIDs() {
             guard let service = lookup(id) else { continue }  // hidd hasn't built it yet
             var entry = driven[id]
@@ -105,13 +105,13 @@ final class PointerController {
                 continue
             }
             if entry == nil, isExternalMouse(service) {
-                entry = (Originals(service), property(service, "Product") as? String ?? String(localized: "Mouse"))
+                entry = (Originals(service), connectedMouse(service))
             }
             if let entry {
-                if drive(service, entry.originals) {
+                if drive(service, entry.originals, settings.mouseProfiles[entry.mouse.id] ?? settings.pointer) {
                     next[id] = entry
                 } else {
-                    log.error("\(entry.name, privacy: .public): hidd refused the Windows curve")
+                    log.error("\(entry.mouse.name, privacy: .public): hidd refused the Windows curve")
                 }
             }
         }
@@ -121,13 +121,13 @@ final class PointerController {
 
     /// Gives `service` the Windows curve unless it has it already (macos-hid.md §2.3). When hidd
     /// refuses a write, the service gets its own values back and this returns false.
-    private func drive(_ service: IOHIDServiceClient, _ originals: Originals) -> Bool {
+    private func drive(_ service: IOHIDServiceClient, _ originals: Originals, _ profile: PointerProfile) -> Bool {
         // The filter falls back to 400 dpi as well (IOHIDPointerScrollFilter.cpp:804-812).
         let fixed = (property(service, "HIDPointerResolution") as? NSNumber)?.int32Value ?? 0
         let resolution = fixed > 0 ? Double(fixed) / 65536 : 400
-        let table = appleTable(speed: settings.pointerSpeed, epp: settings.enhancePointerPrecision,
-                               systemScale: Double(settings.windowsScale) / 100,
-                               screenScale: Double(settings.windowsScreenScale) / 100, resolution: resolution)
+        let table = appleTable(speed: profile.speed, epp: profile.precision,
+                               systemScale: Double(profile.systemScale) / 100, screenScale: Double(profile.screenScale) / 100,
+                               curve: profile.curve, resolution: resolution)
         if property(service, typeKey) as? String == indexKey,
            property(service, tableKey) as? Data == table,
            (property(service, indexKey) as? NSNumber)?.int32Value == appleTableIndex,
@@ -136,7 +136,7 @@ final class PointerController {
            (property(service, multiplierKey) as? NSNumber)?.int32Value ?? unitMultiplier == unitMultiplier {
             return true
         }
-        log.info("\(property(service, "Product") as? String ?? "?", privacy: .public): Windows curve, speed \(self.settings.pointerSpeed), precision \(self.settings.enhancePointerPrecision), scale \(self.settings.windowsScale) % on \(self.settings.windowsScreenScale) %, \(resolution) dpi")
+        log.info("\(property(service, "Product") as? String ?? "?", privacy: .public): Windows curve, speed \(profile.speed), precision \(profile.precision), scale \(profile.systemScale) % on \(profile.screenScale) %, \(resolution) dpi")
         // The backup first, so a crash after any later write can be undone. The index before the
         // type that points the filter at it, and the algorithm last, because setting it rebuilds the
         // filter's curve from everything else. A report rate or a speed multiplier would scale the
@@ -172,10 +172,10 @@ final class PointerController {
     }
 
     private func publish() {
-        // ponytail: names only, so two identical mice show once.
-        let names = Set(driven.values.map { $0.name }).sorted()
-        guard names != mice else { return }
-        mice = names
+        // Two of the same model share an ID, and so one entry and one set of settings.
+        let connected = Set(driven.values.map(\.mouse)).sorted { $0.name < $1.name }
+        guard connected != mice else { return }
+        mice = connected
         onMiceChange?()
     }
 }
@@ -259,6 +259,13 @@ private func validAlgorithm(_ value: Any?) -> Int32? {
 private func validNumber(_ value: Any?) -> Int32? {
     guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID() else { return nil }
     return number.int32Value
+}
+
+/// The service's mouse, identified by vendor and product so its settings survive reconnecting.
+private func connectedMouse(_ service: IOHIDServiceClient) -> ConnectedMouse {
+    let vendor = (property(service, "VendorID") as? NSNumber)?.intValue ?? 0
+    let product = (property(service, "ProductID") as? NSNumber)?.intValue ?? 0
+    return ConnectedMouse(id: "\(vendor)-\(product)", name: property(service, "Product") as? String ?? String(localized: "Mouse"))
 }
 
 /// External mice only, judged as hidd sees the service: a Generic Desktop / Mouse usage, as the filter

@@ -247,9 +247,9 @@ struct UpdateView: View {
                 Text("Installed version: \(Updater.currentVersion)").foregroundStyle(.secondary)
                 Link("Release Notes", destination: release.releaseNotes)
                 if updater.usesHomebrew {
-                    Text("Homebrew will update this copy and restart WinMouse. macOS may ask you to allow Accessibility again.")
+                    Text("Homebrew will update this copy and restart WinMouse. macOS may ask for its permission again.")
                 } else {
-                    Text("WinMouse will download the update, verify it, and restart. macOS may ask you to allow Accessibility again.")
+                    Text("WinMouse will download the update, verify it, and restart. macOS may ask for its permission again.")
                 }
                 HStack {
                     Button("Later", action: close)

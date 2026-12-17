@@ -3,13 +3,14 @@
 // Additional terms under GPLv3 section 7: see NOTICE.
 
 import AppKit
+import notify
 import SwiftUI
 
 /// What the settings window shows besides the stored settings.
 @MainActor
 final class AppState: ObservableObject {
     @Published var needsAccessibility = false
-    @Published var mice: [String] = []
+    @Published var mice: [ConnectedMouse] = []
     @Published var rivals: [String] = []  // other mouse apps running right now
 }
 
@@ -79,14 +80,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             workspace.addObserver(self, selector: #selector(checkAutomaticUpdates), name: name, object: nil)
         }
 
+        // tccd posts this after every change to a privacy grant, so a switch turned on in System
+        // Settings starts the tap at once, with no timer while we wait for it.
+        var token: Int32 = 0
+        notify_register_dispatch("com.apple.tcc.access.changed", &token, .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.retryPermission() }
+        }
+
         apply(force: true)
+        let defaults = UserDefaults.standard
         if state.needsAccessibility {
+            // Release builds are signed ad hoc, so every update is a new app to macOS: its old row
+            // stays switched on but no longer counts. Clearing our own row lets the prompt add a
+            // fresh one, which the user only has to switch on.
+            if defaults.bool(forKey: "launchedBefore"), defaults.string(forKey: "lastLaunchedVersion") != Updater.currentVersion {
+                _ = try? UpdateFiles.run("/usr/bin/tccutil", ["reset", "Accessibility", UpdateFiles.bundleID], failure: .helper)
+            }
             // Shows macOS's own "would like to control this computer" prompt, once per launch.
             AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         }
+        defaults.set(Updater.currentVersion, forKey: "lastLaunchedVersion")
         // A menu bar app shows nothing when it starts, so the first launch opens the settings.
-        if !UserDefaults.standard.bool(forKey: "launchedBefore") || state.needsAccessibility {
-            UserDefaults.standard.set(true, forKey: "launchedBefore")
+        if !defaults.bool(forKey: "launchedBefore") || state.needsAccessibility {
+            defaults.set(true, forKey: "launchedBefore")
             openSettings()
         }
         updater.checkIfDue()
@@ -133,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func retryPermission() {
-        guard state.needsAccessibility, AXIsProcessTrusted() else { return }
+        guard state.needsAccessibility, canFilterInput() else { return }
         state.needsAccessibility = Settings.load().needsTap && !tap.apply(Settings.load())
     }
 
@@ -152,14 +168,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let toggle = NSMenuItem(title: String(localized: "Windows Mouse"), action: #selector(toggleEnabled), keyEquivalent: "")
         toggle.state = enabled ? .on : .off
         menu.addItem(toggle)
+        // What it applies to, as a caption under the switch.
+        let mice = state.mice.isEmpty ? String(localized: "No external mouse connected.")
+            : ListFormatter.localizedString(byJoining: state.mice.map(\.name))
+        if enabled { menu.addItem(.sectionHeader(title: mice)) }
         if enabled && state.needsAccessibility {
-            menu.addItem(NSMenuItem(title: String(localized: "Allow Accessibility Access…"),
-                                    action: #selector(openAccessibilitySettings), keyEquivalent: ""))
+            let allow = NSMenuItem(title: String(localized: "Grant Permission…"),
+                                   action: #selector(openAccessibilitySettings), keyEquivalent: "")
+            allow.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
+            menu.addItem(allow)
         }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: String(localized: "Settings…"), action: #selector(openSettings), keyEquivalent: ","))
         menu.addItem(NSMenuItem(title: String(localized: "Check for Updates…"), action: #selector(openUpdates), keyEquivalent: ""))
-        menu.items.last?.image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: nil)
+        menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: String(localized: "Quit WinMouse"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) {
             item.target = self
@@ -176,17 +198,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc func openAccessibilitySettings() {
+        // On macOS 27.3 this opens System & App Protection Override, where the permission now lives.
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
 
     @objc private func openSettings() {
         if settingsWindow == nil {
-            let view = SettingsView(state: state, openAccessibilitySettings: { [weak self] in self?.openAccessibilitySettings() },
-                                    openUpdates: { [weak self] in self?.openUpdates() })
-            let controller = NSHostingController(rootView: view)
-            controller.sizingOptions = .preferredContentSize   // the window follows the form's height
-            let window = NSWindow(contentViewController: controller)
+            // The macOS settings layout: one toolbar tab per page, the window as tall as the page.
+            let tabs = NSTabViewController()
+            tabs.tabStyle = .toolbar
+            for page in SettingsPage.allCases {
+                let view = SettingsView(page: page, state: state,
+                                        openAccessibilitySettings: { [weak self] in self?.openAccessibilitySettings() },
+                                        openUpdates: { [weak self] in self?.openUpdates() })
+                let controller = NSHostingController(rootView: view)
+                controller.sizingOptions = .preferredContentSize
+                controller.title = page.title  // the window shows the page's name, as System Settings does
+                let item = NSTabViewItem(viewController: controller)
+                item.label = page.title
+                item.image = NSImage(systemSymbolName: page.symbol, accessibilityDescription: nil)
+                tabs.addTabViewItem(item)
+            }
+            if state.needsAccessibility { tabs.selectedTabViewItemIndex = SettingsPage.allCases.firstIndex(of: .wheel)! }
+            let window = NSWindow(contentViewController: tabs)
             window.title = String(localized: "WinMouse Settings")
+            window.toolbarStyle = .preference
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -222,4 +258,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if let window = notification.object as? NSWindow, window === updateWindow { updater.cancel() }
         DispatchQueue.main.async { self.updater.installAutomaticallyIfReady() }
     }
+}
+
+/// The System Settings section that holds the event tap permission: macOS 27.3 moved it from
+/// Accessibility to System & App Protection Override.
+var permissionSection: String {
+    ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
+        ? String(localized: "System & App Protection Override") : String(localized: "Accessibility")
 }
