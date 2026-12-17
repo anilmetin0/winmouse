@@ -40,7 +40,7 @@ func pointerTests() {
         }
         check(windowsPoints(7, speed: 10, epp: false, systemScale: system, screenScale: screen) == 7,
               "EPP off, scale \(system)/\(screen): 7 counts")
-        let curves = parseAppleTable(appleTable(speed: 20, epp: true, systemScale: system, screenScale: screen, resolution: 400))
+        let curves = appleTable(speed: 20, epp: true, systemScale: system, screenScale: screen, resolution: 400).flatMap(parseAppleTable)
         let worst = (1...400).map { v in
             abs(appleOutput(curves?[0].points ?? [], Double(v), resolution: 400)
                 - windowsPoints(Double(v), speed: 20, epp: true, systemScale: system, screenScale: screen))
@@ -60,7 +60,7 @@ func pointerTests() {
         for epp in [true, false] {
             for speed in 1...20 {
                 let what = "\(Int(resolution)) dpi, speed \(speed), EPP \(epp ? "on" : "off")"
-                guard let curves = parseAppleTable(appleTable(speed: speed, epp: epp, resolution: resolution)),
+                guard let curves = appleTable(speed: speed, epp: epp, resolution: resolution).flatMap(parseAppleTable),
                       curves.count == 1, curves[0].index == 1
                 else {
                     check(false, "\(what): table is not one curve at index 1")
@@ -152,10 +152,14 @@ func importTests() {
     check(PointerCurve(x: [1, 1, 2, 3], y: [1, 2, 3, 4]) == nil && PointerCurve(x: [1, 2, 3, 4], y: [1, -2, 3, 4]) == nil,
           "a curve whose X does not rise, or with a negative Y, is refused")
     check(PointerCurve(stored: PointerCurve.windows.stored) == .windows, "the stored curve reads back")
+    check(WindowsMouseSettings(parsing: "NotMouseSpeed: 1 MouseSpeed: -1").isEmpty, "ignore unrelated and negative settings")
+    check(PointerCurve(stored: "1 2 bad 3 4;1 2 3 4") == nil, "reject malformed stored points")
+    let tiny = PointerCurve(x: [1 / 65536, 2, 3, 4], y: [1, 2, 3, 4])!
+    check(appleTable(speed: 10, epp: true, curve: tiny, resolution: 1600) == nil, "reject X rounded to zero")
     // An imported curve reaches the table exactly, far knot included.
     let steep = PointerCurve(x: [1, 2, 300, 900], y: [1, 4, 1000, 2000])!
     for (system, speed) in [(1.0, 10), (5.0, 20)] {
         let table = appleTable(speed: speed, epp: true, systemScale: system, curve: steep, resolution: 1600)
-        check(table.count == 4 + 4 + 2 + 4 + 2 + 5 * 8, "steep curve, scale \(system): \(table.count) bytes")
+        check(table?.count == 4 + 4 + 2 + 4 + 2 + 5 * 8, "steep curve, scale \(system): \(table?.count ?? 0) bytes")
     }
 }

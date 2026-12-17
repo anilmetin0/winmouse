@@ -113,7 +113,7 @@ enum UpdateFiles {
         guard digest.map(String.init) == manifest.sha256 else { throw UpdateFailure.checksum }
     }
 
-    static func verifyApp(_ app: URL, version: String? = nil) throws {
+    @discardableResult static func verifyApp(_ app: URL, version: String? = nil) throws -> String {
         let infoURL = app.appendingPathComponent("Contents/Info.plist")
         let data = try Data(contentsOf: infoURL)
         guard let info = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
@@ -133,6 +133,7 @@ enum UpdateFiles {
             guard ProcessInfo.processInfo.isOperatingSystemAtLeast(required) else { throw UpdateFailure.newerSystem }
         }
         try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path], failure: .wrongApp)
+        return actual
     }
 
     /// Same-volume bundle replacement, keeping the original until the new app has launched.

@@ -54,7 +54,7 @@ let appleTableIndex: Int32 = 0x1_0000
 /// (x · resolution / 67 counts, y · 96 / 67 points), joins the points from the origin and extends
 /// the last segment, so each knot is stored as x = counts · 67 / resolution, y = points · 67 / 96.
 func appleTable(speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Double = 1,
-                curve: PointerCurve = .windows, resolution: Double) -> Data {
+                curve: PointerCurve = .windows, resolution: Double) -> Data? {
     let curveKnots = epp ? windowsKnots(speed: speed, epp: true, scale: (systemScale, screenScale), curve: curve) : []
     // A far knot on the extended line keeps the extension exact in 16.16; EPP off needs only that.
     // ponytail: 1024 counts fits 16.16 for resolutions above 2 dpi; a lower one gets a clamped knot.
@@ -71,8 +71,12 @@ func appleTable(speed: Int, epp: Bool, systemScale: Double = 1, screenScale: Dou
     append(UInt16(1))                                   // curves
     append(appleTableIndex)
     append(UInt16(knots.count))
+    var previousX: Int32 = 0
     for knot in knots {
-        append(fixed(knot.counts * 67 / resolution))
+        let x = fixed(knot.counts * 67 / resolution)
+        guard x > previousX else { return nil }  // equal 16.16 knots divide by zero in hidd
+        previousX = x
+        append(x)
         append(fixed(knot.points * 67 / 96))
     }
     return table

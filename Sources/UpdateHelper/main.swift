@@ -18,6 +18,7 @@ struct UpdateHelper {
         if let brew, UpdateFiles.homebrew(for: target) != brew { exit(1) }
         let candidate = work.appendingPathComponent("WinMouse.app")
         var backup: URL?
+        var originalVersion: String?
         defer { try? FileManager.default.removeItem(at: work) }
         do {
             let deadline = Date().addingTimeInterval(30)
@@ -25,7 +26,7 @@ struct UpdateHelper {
                 guard Date() < deadline else { throw UpdateFailure.parentStillRunning }
                 try await Task.sleep(for: .milliseconds(100))
             }
-            try UpdateFiles.verifyApp(target)
+            originalVersion = try UpdateFiles.verifyApp(target)
             if let brew {
                 do {
                     try UpdateFiles.runHomebrew(brew, ["upgrade", "--cask", "winmouse"])
@@ -34,6 +35,7 @@ struct UpdateHelper {
             } else {
                 try UpdateFiles.verifyApp(candidate, version: args[4])
                 backup = try UpdateFiles.replace(target: target, candidate: candidate)
+                try UpdateFiles.verifyApp(target, version: args[4])
             }
             let config = NSWorkspace.OpenConfiguration()
             _ = try await NSWorkspace.shared.openApplication(at: target, configuration: config)
@@ -44,10 +46,13 @@ struct UpdateHelper {
                 // Put the original back if the new copy could not be opened.
                 do { _ = try FileManager.default.replaceItemAt(target, withItemAt: backup) }
                 catch {
+                    originalVersion = nil
                     message = String(format: String(localized: "The update failed. Your previous copy is saved at %@."), backup.path)
                 }
             }
-            _ = try? await NSWorkspace.shared.openApplication(at: target, configuration: NSWorkspace.OpenConfiguration())
+            if let originalVersion, (try? UpdateFiles.verifyApp(target, version: originalVersion)) != nil {
+                _ = try? await NSWorkspace.shared.openApplication(at: target, configuration: NSWorkspace.OpenConfiguration())
+            }
             NSApplication.shared.setActivationPolicy(.accessory)
             let alert = NSAlert()
             alert.icon = NSImage(contentsOf: target.appendingPathComponent("Contents/Resources/AppIcon.icns"))

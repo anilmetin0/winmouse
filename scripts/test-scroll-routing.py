@@ -121,7 +121,7 @@ final class Document: NSView {
 app = root / "ScrollRouting.app"
 (app / "Contents/MacOS").mkdir(parents=True)
 inputs = [repo / "Sources/WinMouse" / name for name in
-          ["Settings.swift", "Buttons.swift", "WheelEvents.swift", "ScrollAnimation.swift"]]
+          ["Settings.swift", "WindowsImport.swift", "Buttons.swift", "WheelEvents.swift", "ScrollAnimation.swift"]]
 subprocess.run(["/usr/bin/swiftc", "-swift-version", "6", "-disable-sandbox", "-parse-as-library",
                 "-module-cache-path", str(repo / "build/ModuleCache"),
                 *map(str, inputs), str(root / "MouseTap.swift"), str(root / "Fixture.swift"),

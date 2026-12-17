@@ -48,10 +48,11 @@ final class MouseTap: NSObject, @unchecked Sendable {
     private var front = FrontApp(nil)
     private var vertical = WheelAxis(), horizontal = WheelAxis()
     private var flags: CGEventFlags = []  // modifiers of the latest notch, for the frames it drives
-    private var lastFrame = 0.0           // targetTimestamp of the latest frame
+    private var lastFrame = 0.0           // resume time until the first frame, then targetTimestamp
     private var sequence = WheelSequence()
     private var scrollLocation = CGPoint.zero
     private var scrollPID: pid_t?
+    private var scrollWindow: Int64 = 0
     private var groupedScroll = false
     private var held: [Int64: (keys: KeyStroke, pid: pid_t?)] = [:]
     private var zoomTaken = false         // macOS zoom already uses Control + wheel
@@ -80,12 +81,12 @@ final class MouseTap: NSObject, @unchecked Sendable {
 
     /// Main thread. Starts, updates or stops the tap; false when it is wanted but can't run.
     @discardableResult func apply(_ settings: Settings) -> Bool {
-        guard settings.needsTap && canFilterInput() else {
+        guard settings.needsTap else {
             stop()
             return false
         }
         guard loop == nil else {
-            let taken = accessibilityZoomUsesControlWheel()
+            let taken = settings.controlZoom && accessibilityZoomUsesControlWheel()
             onEngine {
                 if self.settings != settings { self.cancelScroll() }
                 self.settings = settings; self.zoomTaken = taken
@@ -110,11 +111,12 @@ final class MouseTap: NSObject, @unchecked Sendable {
             tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: mask,
             callback: { _, type, event, engine in
-                Unmanaged<MouseTap>.fromOpaque(engine!).takeUnretainedValue().handle(type, event)
+                autoreleasepool { Unmanaged<MouseTap>.fromOpaque(engine!).takeUnretainedValue().handle(type, event) }
             },
             userInfo: Unmanaged.passUnretained(self).toOpaque())
         else { return false }
         self.tap = tap
+        failedChecks = 0
         self.settings = settings
         front = FrontApp(NSWorkspace.shared.frontmostApplication)
         vertical = WheelAxis()  // forget what a stopped animation never posted
@@ -123,7 +125,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
         lastFrame = 0
         held = [:]
         setUpdateIdle(true)
-        zoomTaken = accessibilityZoomUsesControlWheel()
+        zoomTaken = settings.controlZoom && accessibilityZoomUsesControlWheel()
         let started = DispatchSemaphore(value: 0), ended = DispatchSemaphore(value: 0)
         let thread = Thread { self.run(started, ended) }
         thread.name = "WinMouse tap"
@@ -139,7 +141,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
     private func run(_ started: DispatchSemaphore, _ ended: DispatchSemaphore) {
         source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
-        let health = Timer(timeInterval: 5, repeats: true) { _ in self.checkHealth() }
+        let health = Timer(timeInterval: 5, repeats: true) { _ in autoreleasepool { self.checkHealth() } }
         RunLoop.current.add(health, forMode: .common)
         self.health = health
         loop = CFRunLoopGetCurrent()  // main reads it once `started` fires
@@ -209,8 +211,14 @@ final class MouseTap: NSObject, @unchecked Sendable {
     private func use(_ newLink: CADisplayLink?) {
         link?.invalidate()
         link = newLink
+        lastFrame = max(lastFrame, CACurrentMediaTime())
+        let finished = newLink == nil || idle(at: lastFrame)
+        if finished {
+            post(at: .infinity)  // no remaining frame to deliver the tail
+            setUpdateIdle(held.isEmpty)
+        }
+        newLink?.isPaused = finished
         newLink?.add(to: .current, forMode: .common)
-        newLink?.isPaused = idle(at: CACurrentMediaTime())
     }
 
     /// Engine thread, inside the tap: stays short, because macOS disables a tap that answers slowly.
@@ -236,7 +244,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
     /// Engine thread: true when the event was taken over and must not reach the app.
     private func wheel(_ event: CGEvent) -> Bool {
         guard settings.scrollEnabled, isDeviceNotch(event) else {
-            cancelScroll()
+            if link?.isPaused == false { cancelScroll() }
             return false
         }
         let up = notches(event, .scrollWheelEventDeltaAxis1)
@@ -261,6 +269,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
         }
         if settings.controlZoom, up != 0, isControlOnly(flags), !zoomTaken, front.bundleID != nil {
             cancelScroll()
+            guard isOverFrontApp(event) else { return false }
             // Ctrl + wheel away from the user zooms in (windows-scroll.md §1), one step per notch.
             postKeys(zoom(in: (inverted ? -up : up) > 0))
             return true
@@ -286,10 +295,13 @@ final class MouseTap: NSObject, @unchecked Sendable {
         let outputFlags = flags.subtracting(.maskShift)
         let targetPID = event.getIntegerValueField(.eventTargetUnixProcessID)
         let pid = targetPID > 0 && targetPID <= Int64(Int32.max) ? pid_t(targetPID) : windowOwner(event)
-        if self.flags != outputFlags || scrollPID != pid { cancelScroll() }
-        if idle(at: max(CACurrentMediaTime(), lastFrame)) {
-            // A delayed display callback may still owe the final delta of an older gesture.
-            post(at: max(CACurrentMediaTime(), lastFrame))
+        let window = event.getIntegerValueField(.mouseEventWindowUnderMousePointer)
+        let time = CACurrentMediaTime()
+        let now = max(time, lastFrame)
+        if self.flags != outputFlags || scrollPID != pid || scrollWindow != window { cancelScroll() }
+        if idle(at: now) {
+            post(at: now)
+            scrollWindow = window
             scrollLocation = event.location
             scrollPID = pid
             let app = pid.flatMap { NSRunningApplication(processIdentifier: $0) }?.bundleIdentifier
@@ -297,12 +309,14 @@ final class MouseTap: NSObject, @unchecked Sendable {
         }
         self.flags = outputFlags  // so no app turns our events sideways again
 
-        let now = max(CACurrentMediaTime(), lastFrame)  // never behind what the last frame posted
-        // A link that runs but sends no frames would swallow the wheel (Mos #1096): get a new one.
-        if let link, !link.isPaused, lastFrame > 0, CACurrentMediaTime() - lastFrame > 0.25 {
-            DispatchQueue.main.async { self.replaceLink() }
-        }
         if settings.smoothScrolling, let link {
+            // Start the stall clock on resume, even if the link never sends its first frame.
+            if link.isPaused {
+                lastFrame = now
+            } else if time - lastFrame > 0.25 {
+                lastFrame = now
+                DispatchQueue.main.async { self.replaceLink() }
+            }
             if dy != 0 { vertical.animation.notch(at: now, distance: dy) }
             if dx != 0 { horizontal.animation.notch(at: now, distance: dx) }
             link.isPaused = false
@@ -397,8 +411,8 @@ final class MouseTap: NSObject, @unchecked Sendable {
 
     private func windowOwner(_ event: CGEvent) -> pid_t? {
         let window = event.getIntegerValueField(.mouseEventWindowUnderMousePointer)
-        guard window > 0,
-              let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(window)) as? [[String: Any]],
+        guard window > 0, let id = CGWindowID(exactly: window),
+              let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
               let owner = info.first?[kCGWindowOwnerPID as String] as? pid_t
         else { return nil }
         return owner
@@ -418,11 +432,11 @@ final class MouseTap: NSObject, @unchecked Sendable {
 /// Whether macOS lets this process filter input, which needs Accessibility. AXIsProcessTrusted
 /// answers from a cache that can keep an old answer either way after the switch changes (Mos
 /// d99705b, LinearMouse #1442), so this creates a tap, which fails without the permission. It
-/// asks for no events, so it never sees input.
+/// is never scheduled on a run loop, so it never sees input.
 func canFilterInput() -> Bool {
     guard let probe = CGEvent.tapCreate(
-        tap: .cgAnnotatedSessionEventTap, place: .tailAppendEventTap, options: .defaultTap,
-        eventsOfInterest: CGEventMask(1) << CGEventType.null.rawValue,
+        tap: .cghidEventTap, place: .tailAppendEventTap, options: .defaultTap,
+        eventsOfInterest: CGEventMask(1) << CGEventType.scrollWheel.rawValue,
         callback: { _, _, event, _ in Unmanaged.passUnretained(event) }, userInfo: nil)
     else { return false }
     CFMachPortInvalidate(probe)
