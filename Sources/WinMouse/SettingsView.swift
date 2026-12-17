@@ -396,6 +396,7 @@ private struct WindowsImportView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Import from Windows").font(.title2.bold())
             Text("1. On the Windows PC, open PowerShell, paste this command and press Enter. It prints your mouse settings and copies them.")
+                .fixedSize(horizontal: false, vertical: true)  // wraps; a sheet's Text truncates otherwise
             ScrollView(.horizontal) {
                 Text(windowsExportCommand).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                     .padding(8)
@@ -407,6 +408,7 @@ private struct WindowsImportView: View {
                 copied = true
             }
             Text("2. Bring what it printed to this Mac and paste it here.")
+                .fixedSize(horizontal: false, vertical: true)  // wraps; a sheet's Text truncates otherwise
             TextEditor(text: $text)
                 .font(.system(.body, design: .monospaced))
                 .frame(height: 140)
@@ -414,6 +416,7 @@ private struct WindowsImportView: View {
             if !text.isEmpty {
                 Text(found.isEmpty ? String(localized: "No Windows mouse settings found in this text.") : summary(found))
                     .foregroundStyle(found.isEmpty ? .red : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
