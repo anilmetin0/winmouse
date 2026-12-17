@@ -30,6 +30,24 @@ func pointerTests() {
         check(windowsPoints(7, speed: i + 1, epp: false) == 7 * factor, "EPP off, speed \(i + 1): 7 counts")
     }
 
+    // §1.4, §1.9: Windows' system scale multiplies the precision curve (k = DPI/120), never EPP off.
+    // On a screen at its own scale, logical pixels are physical ones ÷ that scale.
+    for (system, screen) in [(1.25, 1.0), (1.5, 1.25), (1.0, 1.25), (3.5, 1.0)] {
+        let scale = max(1, system) / screen
+        for (counts, points) in row {
+            let got = windowsPoints(counts, speed: 10, epp: true, systemScale: system, screenScale: screen)
+            check(abs(got - points * scale) < 0.0005 * scale, "EPP on, scale \(system)/\(screen), \(counts) counts: \(got) pt")
+        }
+        check(windowsPoints(7, speed: 10, epp: false, systemScale: system, screenScale: screen) == 7,
+              "EPP off, scale \(system)/\(screen): 7 counts")
+        let curves = parseAppleTable(appleTable(speed: 20, epp: true, systemScale: system, screenScale: screen, resolution: 400))
+        let worst = (1...400).map { v in
+            abs(appleOutput(curves?[0].points ?? [], Double(v), resolution: 400)
+                - windowsPoints(Double(v), speed: 20, epp: true, systemScale: system, screenScale: screen))
+        }.max() ?? .infinity
+        check(worst < 1e-3, "scale \(system)/\(screen), speed 20: table is off by \(worst) pt")
+    }
+
     // The parser reads Apple's own table as macos-hid.md §1.4 decodes it, so the layout it checks is real.
     let apple = parseAppleTable(appleDefaultTable)
     check(apple?.count == 2 && apple?[0].index == 0 && apple?[1].index == 1 && apple?[1].points.count == 9

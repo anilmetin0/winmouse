@@ -11,6 +11,8 @@ struct Settings: Equatable, Sendable {
     var pointerEnabled = true           // off: external mice keep macOS pointer behaviour
     var pointerSpeed = 10               // Windows MouseSensitivity, 1...20
     var enhancePointerPrecision = true  // Windows "Enhance pointer precision"
+    var windowsScale = 100              // Windows' system scale in %, AppliedDPI / 96
+    var windowsScreenScale = 100        // the scale of the screen used on Windows, in %
     var scrollEnabled = true            // off: the wheel keeps macOS behaviour
     var scrollLines = 3                 // Windows "Lines to scroll at a time", 1...100
     var scrollChars = 3                 // Windows "Characters to scroll horizontally", 1...100
@@ -22,7 +24,9 @@ struct Settings: Equatable, Sendable {
     /// The keys, shared with the settings window's @AppStorage.
     enum Key {
         static let enabled = "enabled", pointerEnabled = "pointerEnabled", pointerSpeed = "pointerSpeed"
-        static let enhancePointerPrecision = "enhancePointerPrecision", scrollEnabled = "scrollEnabled"
+        static let enhancePointerPrecision = "enhancePointerPrecision", windowsScale = "windowsScale"
+        static let windowsScreenScale = "windowsScreenScale"
+        static let scrollEnabled = "scrollEnabled"
         static let scrollLines = "scrollLines", scrollChars = "scrollChars", smoothScrolling = "smoothScrolling"
         static let naturalDirection = "naturalDirection", sideButtons = "sideButtons", controlZoom = "controlZoom"
         static let automaticUpdates = "automaticUpdates"
@@ -41,6 +45,8 @@ struct Settings: Equatable, Sendable {
             Key.pointerEnabled: initial.pointerEnabled,
             Key.pointerSpeed: initial.pointerSpeed,
             Key.enhancePointerPrecision: initial.enhancePointerPrecision,
+            Key.windowsScale: initial.windowsScale,
+            Key.windowsScreenScale: initial.windowsScreenScale,
             Key.scrollEnabled: initial.scrollEnabled,
             Key.scrollLines: initial.scrollLines,
             Key.scrollChars: initial.scrollChars,
@@ -59,6 +65,8 @@ struct Settings: Equatable, Sendable {
             pointerEnabled: defaults.bool(forKey: Key.pointerEnabled),
             pointerSpeed: min(max(defaults.integer(forKey: Key.pointerSpeed), 1), 20),
             enhancePointerPrecision: defaults.bool(forKey: Key.enhancePointerPrecision),
+            windowsScale: min(max(defaults.integer(forKey: Key.windowsScale), 100), 500),
+            windowsScreenScale: min(max(defaults.integer(forKey: Key.windowsScreenScale), 100), 500),
             scrollEnabled: defaults.bool(forKey: Key.scrollEnabled),
             scrollLines: min(max(defaults.integer(forKey: Key.scrollLines), 1), 100),
             scrollChars: min(max(defaults.integer(forKey: Key.scrollChars), 1), 100),

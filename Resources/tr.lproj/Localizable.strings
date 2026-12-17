@@ -68,3 +68,8 @@
 "The update failed. Your previous copy is saved at %@." = "Güncelleme tamamlanamadı. Önceki kopya şu konumda saklanıyor: %@.";
 "This update requires a newer version of macOS." = "Bu güncelleme daha yeni bir macOS sürümü gerektiriyor.";
 "Automatic updates" = "Otomatik güncellemeler";
+"Windows system scale" = "Windows sistem ölçeği";
+"Windows screen scale" = "Windows ekran ölçeği";
+"%lld %%" = "%%%lld";
+"Windows speeds the pointer up by the scale it signed in with, AppliedDPI ÷ 96." = "Windows imleci oturum açtığı ölçekle hızlandırır (AppliedDPI ÷ 96).";
+"The scale of the screen you used on Windows." = "Windows'ta kullandığınız ekranın ölçeği.";

@@ -69,6 +69,8 @@ k  = algorithm.multiplier(v) / v
 
 No averaging, no time normalisation by default: like Windows, speed is counts per packet, so the polling rate changes the feel. The timestamp is only used when `HIDPointerReportRate` is set.
 
+Both scalings only ever shrink or stretch `v`, never the curve, so they act like a different curve with the same first segment (added 2026-12-17, re-read in the 2238.120.5 source): `rateMul = period / max(Δt, period)` with `period = 1000 / rate` ms, so with `HIDPointerReportRate` set every report that arrives later than one period, such as the first report after a pause or a late Bluetooth report, looks up a lower speed; a multiplier other than 1.0 scales every lookup. Because the Windows curve is a straight line through the origin up to 1.5 counts per report, slow motion is unchanged and only fast motion gets less acceleration, which is exactly the shape of the gap reported in issue #4 ("slow movements close, fastest not fast enough"). Whether the reporter's mouse sets either key is **unverified** (no external mouse here; the built-in trackpad sets `HIDPointerReportRate = 120`). Windows has neither scaling (windows-pointer.md §1.8), so WinMouse sets the rate to 0 and the multiplier to 1.0 on every mouse it drives and restores the old values with the rest (§3).
+
 ### 1.4 Pointer: table algorithm (`HIDPointerAccelerationTable`)
 
 Binary format, all fields big-endian (`IOHIDFamily:IOHIDEventSystemPlugIns/IOHIDAccelerationTable.hpp:27-89`, `IOHIDAccelerationTable.cpp`):

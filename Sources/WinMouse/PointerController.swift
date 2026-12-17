@@ -125,18 +125,25 @@ final class PointerController {
         // The filter falls back to 400 dpi as well (IOHIDPointerScrollFilter.cpp:804-812).
         let fixed = (property(service, "HIDPointerResolution") as? NSNumber)?.int32Value ?? 0
         let resolution = fixed > 0 ? Double(fixed) / 65536 : 400
-        let table = appleTable(speed: settings.pointerSpeed, epp: settings.enhancePointerPrecision, resolution: resolution)
+        let table = appleTable(speed: settings.pointerSpeed, epp: settings.enhancePointerPrecision,
+                               systemScale: Double(settings.windowsScale) / 100,
+                               screenScale: Double(settings.windowsScreenScale) / 100, resolution: resolution)
         if property(service, typeKey) as? String == indexKey,
            property(service, tableKey) as? Data == table,
            (property(service, indexKey) as? NSNumber)?.int32Value == appleTableIndex,
-           (property(service, algorithmKey) as? NSNumber)?.int32Value == 0 {
+           (property(service, algorithmKey) as? NSNumber)?.int32Value == 0,
+           (property(service, rateKey) as? NSNumber)?.int32Value ?? 0 == 0,
+           (property(service, multiplierKey) as? NSNumber)?.int32Value ?? unitMultiplier == unitMultiplier {
             return true
         }
-        log.info("\(property(service, "Product") as? String ?? "?", privacy: .public): Windows curve, speed \(self.settings.pointerSpeed), precision \(self.settings.enhancePointerPrecision), \(resolution) dpi")
+        log.info("\(property(service, "Product") as? String ?? "?", privacy: .public): Windows curve, speed \(self.settings.pointerSpeed), precision \(self.settings.enhancePointerPrecision), scale \(self.settings.windowsScale) % on \(self.settings.windowsScreenScale) %, \(resolution) dpi")
         // The backup first, so a crash after any later write can be undone. The index before the
         // type that points the filter at it, and the algorithm last, because setting it rebuilds the
-        // filter's curve from everything else.
+        // filter's curve from everything else. A report rate or a speed multiplier would scale the
+        // speed the table looks up, which Windows never does (macos-hid.md §1.3).
         guard set(service, backupKey, originals.backup),
+              set(service, rateKey, NSNumber(value: Int32(0))),
+              set(service, multiplierKey, NSNumber(value: unitMultiplier)),
               set(service, indexKey, NSNumber(value: appleTableIndex)),
               set(service, tableKey, table as CFData),
               set(service, typeKey, indexKey as CFString),
@@ -154,7 +161,9 @@ final class PointerController {
     @discardableResult private func restore(_ service: IOHIDServiceClient, _ originals: Originals) -> Bool {
         guard set(service, tableKey, (originals.table ?? appleDefaultTable) as CFData),
               set(service, typeKey, mouseType as CFString),
-              set(service, algorithmKey, NSNumber(value: originals.algorithm ?? 2)) else {
+              set(service, algorithmKey, NSNumber(value: originals.algorithm ?? 2)),
+              set(service, rateKey, NSNumber(value: originals.rate ?? 0)),               // 0 acts as absent
+              set(service, multiplierKey, NSNumber(value: originals.multiplier ?? 0)) else {
             log.error("Could not restore the mouse's HID properties; keeping the recovery backup")
             return false
         }
@@ -177,6 +186,9 @@ private let typeKey = "HIDPointerAccelerationType"
 private let mouseType = "HIDMouseAcceleration"
 private let tableKey = "HIDPointerAccelerationTable"
 private let algorithmKey = "HIDPointerAccelerationAlgorithm"  // 0 table, 1 parametric, 2 default (IOHIDKeys.h)
+private let rateKey = "HIDPointerReportRate"                   // integer Hz; 0 or absent: no time scaling
+private let multiplierKey = "HIDPointerAccelerationMultiplier" // 16.16; 0 or absent: 1.0
+private let unitMultiplier: Int32 = 0x1_0000
 /// Keep the original HID keys across the app rename so a prior installation's backup can be restored.
 /// With the type pointing here, System Settings' tracking speed and its "Pointer
 /// acceleration" switch, which act on HIDMouseAcceleration, no longer reach the mouse (macos-hid.md §2.3).
@@ -184,16 +196,20 @@ private let indexKey = "NewMouseAcceleration"
 /// A service's values from before `drive`, kept in the service so the next launch can undo a crashed run.
 private let backupKey = "NewMouseOriginal"
 
-/// What `drive` changes on a service, as it was before (macos-hid.md §3). The acceleration type
+/// What `drive` changes on a service, as it was before (macos-hid.md §1.3, §3). The acceleration type
 /// isn't kept: only services of type HIDMouseAcceleration are driven.
 private struct Originals {
     var table: Data?       // nil: none, so the filter used Apple's built-in table
     var algorithm: Int32?  // nil: no override
+    var rate: Int32?       // nil: none
+    var multiplier: Int32? // nil: none
 
     /// As `service` has them now.
     init(_ service: IOHIDServiceClient) {
         table = validTable(property(service, tableKey))
         algorithm = validAlgorithm(property(service, algorithmKey))
+        rate = validNumber(property(service, rateKey))
+        multiplier = validNumber(property(service, multiplierKey))
     }
 
     /// What a crashed run left on `service`: its backup, or Apple's defaults if only our type is there.
@@ -202,9 +218,14 @@ private struct Originals {
         if let backup = property(service, backupKey) as? [String: Any], backup[typeKey] as? String == mouseType {
             table = validTable(backup[tableKey])
             algorithm = validAlgorithm(backup[algorithmKey])
+            // A backup from before 0.3.2 has no rate or multiplier: the service still has its own.
+            rate = validNumber(backup[rateKey] ?? property(service, rateKey))
+            multiplier = validNumber(backup[multiplierKey] ?? property(service, multiplierKey))
         } else if property(service, typeKey) as? String == indexKey {
             table = nil
             algorithm = nil
+            rate = validNumber(property(service, rateKey))
+            multiplier = validNumber(property(service, multiplierKey))
         } else {
             return nil
         }
@@ -215,6 +236,8 @@ private struct Originals {
         var backup: [String: Any] = [typeKey: mouseType]
         backup[tableKey] = table
         backup[algorithmKey] = algorithm
+        backup[rateKey] = rate
+        backup[multiplierKey] = multiplier
         return backup as CFDictionary
     }
 }
@@ -229,9 +252,12 @@ private func validTable(_ value: Any?) -> Data? {
 
 /// `value` if it is a CFNumber naming an algorithm the filter knows, else nil.
 private func validAlgorithm(_ value: Any?) -> Int32? {
-    guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID(),
-          (0...2).contains(number.int32Value)
-    else { return nil }
+    validNumber(value).flatMap { (0...2).contains($0) ? $0 : nil }
+}
+
+/// `value` if it is a CFNumber, else nil.
+private func validNumber(_ value: Any?) -> Int32? {
+    guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID() else { return nil }
     return number.int32Value
 }
 
