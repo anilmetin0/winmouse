@@ -72,6 +72,7 @@ for (const link of document.querySelectorAll("a[hreflang]")) {
 const menu = document.querySelector(".sections-toggle");
 if (menu) {
   const close = () => menu.setAttribute("aria-expanded", "false");
+  matchMedia("(max-width: 900px)").addEventListener("change", close);
   menu.addEventListener("click", () => menu.setAttribute("aria-expanded", menu.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("click", (e) => { if (!menu.contains(e.target) || e.target.closest("#sections a")) close(); });
   document.addEventListener("focusin", (e) => { if (!e.target.closest("#sections, .sections-toggle")) close(); });
