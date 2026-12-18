@@ -21,6 +21,17 @@ acceleration, wheel scrolling, Ctrl + wheel zoom and back/forward side buttons.
 
 </div>
 
+<img src="docs/assets/en-general.webp" width="47%" alt="General settings and Windows import">
+<img src="docs/assets/en-pointer.webp" width="47%" alt="Pointer speed, precision and display scale">
+
+<details>
+<summary>Wheel and button settings</summary>
+
+<img src="docs/assets/en-wheel.webp" width="47%" alt="Wheel scrolling and zoom">
+<img src="docs/assets/en-buttons.webp" width="47%" alt="Back and forward buttons">
+
+</details>
+
 ## Why
 
 If your hands learned the mouse on Windows, a Mac feels wrong. The pointer starts slow and then
@@ -184,6 +195,17 @@ eğrisini, ekran ölçeğini ve tekerlek ayarlarını bir Windows bilgisayardan 
 işaretçi ayarı verebilirsiniz. Uygulama Türkçedir;
 [son sürümü](https://github.com/anilmetin0/winmouse/releases/latest) indirip yukarıdaki kurulum
 adımlarını izleyin.
+
+<img src="docs/assets/tr-general.webp" width="47%" alt="Genel ayarlar ve Windows’tan aktarım">
+<img src="docs/assets/tr-pointer.webp" width="47%" alt="İşaretçi hızı, hassasiyet ve ekran ölçeği">
+
+<details>
+<summary>Tekerlek ve düğme ayarları</summary>
+
+<img src="docs/assets/tr-wheel.webp" width="47%" alt="Tekerlek kaydırma ve yakınlaştırma">
+<img src="docs/assets/tr-buttons.webp" width="47%" alt="Geri ve ileri düğmeleri">
+
+</details>
 
 Homebrew ile kurmak için yukarıdaki **Homebrew** bölümündeki komutları kullanabilirsiniz.
 `brew trust` satırı Homebrew 7 ve sonrasında gerekir; eski sürümlerde atlanabilir.
