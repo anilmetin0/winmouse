@@ -34,17 +34,29 @@ fetch(`https://api.github.com/repos/${repo}/releases/latest`)
   })
   .catch(() => {});
 
-// Star count next to the GitHub link, through ungh.cc, a cached GitHub proxy. The GitHub API
-// allows a visitor 60 requests an hour and often left the count out.
-fetch(`https://ungh.cc/repos/${repo}`)
-  .then((r) => (r.ok ? r.json() : Promise.reject()))
-  .then(({ repo: info }) => {
-    const box = document.querySelector(".stars");
-    if (!box || !(info?.stars > 0)) return;
-    box.querySelector("[data-stars]").textContent = info.stars.toLocaleString(root.lang);
-    box.hidden = false;
-  })
-  .catch(() => {});
+// Keep stars independent of release data. Shared IPs can hit GitHub's rate limit.
+async function refreshStars() {
+  for (const url of [`https://api.github.com/repos/${repo}`, `https://ungh.cc/repos/${repo}`]) {
+    try {
+      const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(5000) });
+      if (!response.ok) continue;
+      const data = await response.json();
+      const stars = data.stargazers_count ?? data.repo?.stars;
+      if (!Number.isSafeInteger(stars) || stars < 0) continue;
+      for (const el of document.querySelectorAll("[data-stars]")) el.textContent = stars.toLocaleString(root.lang);
+      return;
+    } catch {}
+  }
+}
+
+refreshStars();
+let checkedAt = Date.now();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() - checkedAt >= 60000) {
+    checkedAt = Date.now();
+    refreshStars();
+  }
+});
 
 // The other language's link keeps the section you are reading.
 const sections = [...document.querySelectorAll("main section[id]")];
