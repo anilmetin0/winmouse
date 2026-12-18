@@ -4,14 +4,12 @@
 
 # WinMouse
 
-**Your mouse, the way it feels on Windows.**
-
-A free, open-source menu bar app that gives an external mouse on macOS the Windows pointer
-acceleration, wheel scrolling, Ctrl + wheel zoom and back/forward side buttons.
+Use your Windows mouse settings on macOS. WinMouse runs in the menu bar and works
+with external mice. Your trackpad keeps its usual settings.
 
 [![Latest release](https://img.shields.io/github/v/release/anilmetin0/winmouse?include_prereleases&label=release)](https://github.com/anilmetin0/winmouse/releases/latest)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)](#requirements)
-[![Apple Silicon and Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-universal-555)](#requirements)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)](#install)
+[![Apple Silicon and Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-universal-555)](#install)
 [![License: GPL v3 or later](https://img.shields.io/github/license/anilmetin0/winmouse)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/anilmetin0/winmouse/release.yml?branch=main&label=build)](https://github.com/anilmetin0/winmouse/actions/workflows/release.yml)
 
@@ -32,58 +30,24 @@ acceleration, wheel scrolling, Ctrl + wheel zoom and back/forward side buttons.
 
 </details>
 
-## Why
-
-If your hands learned the mouse on Windows, a Mac feels wrong. The pointer starts slow and then
-shoots off, and one wheel notch scrolls a different distance every time. That comes from macOS's
-own acceleration curve and its trackpad-style scrolling, and the Mouse settings cannot turn either
-into what Windows does.
-
-Most Mac mouse utilities turn acceleration off or make the wheel glide like a trackpad. WinMouse
-copies Windows instead. The curve comes from the Windows registry defaults, the scrolling from
-Chromium's source, and every number is documented in [`docs/research`](docs/research).
+Official builds come only from this repository and [anilmetin0.github.io/winmouse](https://anilmetin0.github.io/winmouse/).
 
 ## Features
 
-**Windows pointer acceleration.** The "Enhance pointer precision" curve and the Windows pointer
-speed slider (1 to 20, default 10), applied by macOS itself to each external mouse. It costs
-nothing while the mouse moves and needs no permission. Turn precision off and you get Windows'
-linear speeds.
+- **Pointer speed.** Choose a speed from 1 to 20 (default 10). Turn off **Enhance pointer precision** for constant sensitivity. Save different settings for each mouse model.
+- **Scrolling.** Each notch scrolls three lines by default. Hold Shift to scroll sideways or Ctrl to zoom. You can change the direction and turn off smooth scrolling.
+- **Side buttons.** Go back and forward in browsers, Finder and supported editors.
+- **Restore settings.** Pause or quit WinMouse to restore the original mouse settings.
 
-**Windows wheel scrolling.** Every notch moves the same distance: 3 lines, with the short
-ease-in-out of Chrome and Edge on Windows. WinMouse adds no acceleration or momentum.
-In supported browsers, the animation frames form one scroll gesture for snapping video feeds.
-Shift + wheel scrolls sideways, and the tilt wheel scrolls by characters.
+### Import from Windows
 
-**Ctrl + wheel zoom.** Control with the wheel zooms in browsers and other apps, one step per
-notch, as on Windows.
-
-**Back and forward buttons.** The side buttons go back and forward when you release them, as on
-Windows. Chrome, Edge, Firefox, VS Code and JetBrains IDEs get the buttons directly, while Finder,
-Safari, System Settings, App Store, Music, TV, Preview and Xcode get their own Back and Forward
-shortcuts.
-
-**Only the mouse changes.** Trackpads, the Magic Mouse's touch scrolling and games keep their
-macOS behaviour. The scroll direction stays Windows-style even with Natural scrolling on for the
-trackpad.
-
-**Settings with Windows names.** Each setting has the name and default of its Windows
-counterpart. **Import from Windows** reads your pointer speed, acceleration curve, display scale
-and wheel settings from a Windows PC, and each mouse can keep its own pointer settings. The app is
-in English and Turkish.
-
-| Setting | Windows counterpart | Default |
-|---|---|---|
-| Pointer speed | Mouse pointer speed | 10 of 20 |
-| Enhance pointer precision | Enhance pointer precision | On |
-| Lines to scroll at a time | Lines to scroll at a time | 3 |
-| Characters to scroll horizontally | Horizontal scrolling | 3 |
-| Smooth scrolling | Smooth scrolling in Chrome and Edge | On (off with Reduce Motion) |
-| Scrolling direction | Down motion scrolls down | Windows |
-| Control + wheel zooms | Ctrl + wheel zoom | On |
-| Side buttons go back and forward | Back and forward buttons | On |
+Open **Settings > General > Import from Windows**. Run the displayed PowerShell command
+on your Windows PC and paste its output into WinMouse. This imports pointer speed,
+the acceleration curve, display scaling and wheel settings.
 
 ## Install
+
+Requires macOS 14 or later on Apple silicon or Intel. Choose Homebrew or the disk image.
 
 ### Homebrew
 
@@ -95,47 +59,28 @@ open -a WinMouse
 ```
 
 `brew trust` is needed by Homebrew 7 and later. Older Homebrew versions can skip that line.
-WinMouse is not notarized: after the first launch is blocked, allow it in
-**System Settings > Privacy & Security > Open Anyway**. Then allow its permission for the wheel and
-side buttons (Accessibility, or System & App Protection Override on macOS 27.3 and later).
-
-To update:
-
-```sh
-brew update
-brew upgrade --cask winmouse
-```
-
-Homebrew closes and reopens a running copy automatically.
-
-If scrolling or side buttons stop working after an update, remove WinMouse from the permission
-list and add `/Applications/WinMouse.app` again.
-
-### Update in WinMouse
-
-WinMouse checks for updates automatically and installs a verified release when its settings
-window is closed and no wheel animation or side-button action is in progress. Homebrew-managed
-copies update through Homebrew. You can turn this off in **Settings > Updates** or use
-**Check for Updates…** from the menu. There is no repeating update timer.
 
 ### Disk image
 
-1. Download `WinMouse-<version>.dmg` from the
-   [latest release](https://github.com/anilmetin0/winmouse/releases/latest).
-2. Open it and drag **WinMouse** to **Applications**.
-3. Open WinMouse. It is not notarized by Apple, so the first launch is blocked: open
-   **System Settings > Privacy & Security**, find the message about WinMouse and click
-   **Open Anyway**.
-4. Allow WinMouse when asked, in **System Settings > Privacy & Security > Accessibility** (on
-   macOS 27.3 and later, **System & App Protection Override**). The wheel and the side buttons
-   need it.
+Download the DMG from the [latest release](https://github.com/anilmetin0/winmouse/releases/latest).
+Open it and drag **WinMouse** to **Applications**.
 
-A mouse icon appears in the menu bar. Click it to pause WinMouse or open its settings.
+### First launch
 
-### Requirements
+WinMouse isn’t notarized by Apple. If macOS blocks it, go to **System Settings > Privacy & Security > Open Anyway**.
 
-- macOS 14 Sonoma or later, on Apple Silicon or Intel.
-- A mouse with a wheel. Side buttons and a tilt wheel are optional.
+For scrolling and side buttons, allow WinMouse in **Accessibility** under **Privacy & Security**
+(**System & App Protection Override** on macOS 27.3 and later). Pointer speed and acceleration
+work without this permission. Use the mouse icon in the menu bar to open settings or pause WinMouse.
+
+### Updates
+
+Use **Check for Updates…** in the menu or manage automatic updates in **Settings > Updates**.
+Homebrew installations use Homebrew. To update manually, run `brew update` and
+`brew upgrade --cask winmouse`.
+
+If the wheel or side buttons stop working after an update, remove WinMouse from the permission
+list and add `/Applications/WinMouse.app` again.
 
 ### Build from source
 
@@ -150,35 +95,33 @@ This needs Xcode or the Command Line Tools. See [CONTRIBUTING.md](CONTRIBUTING.m
 
 ## FAQ
 
-**Does it change my system settings?**
-No. WinMouse writes nothing to system preferences. It sets the pointer curve on each external
-mouse's own device entry and keeps the previous values. Those values go back when you pause or
-quit WinMouse, and at the next launch if it crashed. Unplugging the mouse or restarting the Mac
-also clears them.
+**Does WinMouse change system preferences?**
+No. It applies the pointer curve to each external mouse and restores the previous values
+when you pause or quit. Reconnecting the mouse also resets the curve.
 
-**Why does it need Accessibility access?**
-To read wheel and side-button events and post the scrolling and shortcuts that replace them. The
-pointer curve works without it. Automatic update checks and downloads contact GitHub. You can turn them off in Settings. WinMouse has no telemetry.
+**What data does it send?**
+WinMouse contacts GitHub for updates. You can turn off automatic checks in Settings.
+It collects no usage data.
 
 **Can I run it next to LinearMouse, Mac Mouse Fix or Mos?**
 Quit them first. They change the same mouse settings and wheel events, and the two apps undo each
 other. WinMouse warns you in its settings when one of them is running.
 
-**A side button does nothing in my app.**
-WinMouse only sends shortcuts to the apps listed above, because Command-[ means indent in many
-others. Shortcuts are sent by key position, so with a keyboard layout where `[` sits elsewhere
-an app may not react. [Open an issue](https://github.com/anilmetin0/winmouse/issues) with the
-app's name and your layout.
+**Why don’t the side buttons work in my app?**
+
+Some apps need keyboard shortcuts for Back and Forward. WinMouse sends them only to
+supported apps, and the result can depend on your keyboard layout.
+[Report the app and layout](https://github.com/anilmetin0/winmouse/issues).
 
 **Can a macOS update break it?**
 The pointer curve uses a private macOS interface, so a future macOS could change it. If the
 pointer ever feels wrong, quit WinMouse and reconnect the mouse; that restores macOS's own curve.
 
-**How close is it to Windows?**
-The curve and the scrolling use Windows' and Chromium's own numbers. Two small differences
-remain: macOS measures diagonal movement a little slower (up to 12 %), and it cannot blend two
-curve segments the way Windows does for one report. The [research notes](docs/research) have the
-details.
+**How closely does it match Windows?**
+
+WinMouse uses Windows’ pointer curve and Chromium’s scrolling behaviour. Diagonal movement
+and transitions between curve segments can feel different on macOS.
+See the [measurements and limitations](docs/research).
 
 **How do I uninstall it?**
 Quit WinMouse from its menu, run `brew uninstall --cask winmouse` if Homebrew installed it,
@@ -187,14 +130,13 @@ Accessibility (or System & App Protection Override) list in System Settings.
 
 ## Türkçe
 
-WinMouse, Mac'e takılan harici farenin Windows'taki gibi davranmasını sağlayan ücretsiz ve açık
-kaynaklı bir menü çubuğu uygulamasıdır. Windows'un işaretçi ivmesini ("İşaretçi hassasiyetini
-artır" ve işaretçi hızı), tekerlek kaydırmasını, Ctrl + tekerlek yakınlaştırmayı ve geri/ileri yan
-düğmelerini getirir. İzleme dörtgenine dokunmaz. **Windows'tan Aktar** ile işaretçi hızını, ivme
-eğrisini, ekran ölçeğini ve tekerlek ayarlarını bir Windows bilgisayardan alabilir, her fareye ayrı
-işaretçi ayarı verebilirsiniz. Uygulama Türkçedir;
-[son sürümü](https://github.com/anilmetin0/winmouse/releases/latest) indirip yukarıdaki kurulum
-adımlarını izleyin.
+WinMouse, Windows’taki fare ayarlarınızı Mac’e taşır. Her fare modeli için ayrı işaretçi hızı
+seçebilir, kaydırmayı ayarlayabilir ve yan düğmelerle geri veya ileri gidebilirsiniz.
+İzleme dörtgeninizin ayarları değişmez.
+
+**Ayarlar > Genel > Windows’tan Aktar** bölümündeki PowerShell komutunu Windows
+bilgisayarınızda çalıştırın. Çıktıyı WinMouse’a yapıştırarak fare hızını, ivme eğrisini,
+ekran ölçeğini ve tekerlek ayarlarını aktarın.
 
 <img src="docs/assets/tr-general.webp" width="47%" alt="Genel ayarlar ve Windows’tan aktarım">
 <img src="docs/assets/tr-pointer.webp" width="47%" alt="İşaretçi hızı, hassasiyet ve ekran ölçeği">
@@ -207,22 +149,19 @@ adımlarını izleyin.
 
 </details>
 
-Homebrew ile kurmak için yukarıdaki **Homebrew** bölümündeki komutları kullanabilirsiniz.
-`brew trust` satırı Homebrew 7 ve sonrasında gerekir; eski sürümlerde atlanabilir.
-İlk açılış engellenirse **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç** yolundan izin
-verin, ardından tekerlek ve yan düğmeler için izni açın (macOS 27.3 ve sonrasında **Sistem ve
-Uygulama Korumasını Geçersiz Kılma**, öncesinde **Erişilebilirlik**).
+### Kurulum ve güncelleme
 
-`brew update` ve `brew upgrade --cask winmouse` komutlarını çalıştırın. Homebrew, uygulama
-açıksa kapatıp yeniden açar. Güncellemeden sonra tekerlek veya yan düğmeler çalışmazsa
-WinMouse'u izin listesinden kaldırıp `/Applications/WinMouse.app` dosyasını yeniden
-ekleyin.
+Apple çipli veya Intel işlemcili Mac’lerde macOS 14 ve üzeri gerekir.
+[DMG dosyasını indirin](https://github.com/anilmetin0/winmouse/releases/latest) ve WinMouse’u
+Uygulamalar’a sürükleyin. Dilerseniz [Homebrew komutlarını](#homebrew) kullanın.
 
-WinMouse güncellemeleri otomatik denetler, indirir ve doğrular. Ayarlar penceresi kapalıyken,
-kaydırma veya yan düğme işlemi sürmüyorsa yeni sürümü yükleyip yeniden açılır. Homebrew ile
-kurulmuş kopyalar Homebrew üzerinden güncellenir. **Ayarlar > Güncellemeler** bölümünden
-otomatik yüklemeyi kapatabilir veya menüdeki **Güncellemeleri Denetle…** seçeneğini kullanabilirsiniz.
-Sürekli çalışan bir güncelleme zamanlayıcısı yoktur.
+Apple’ın noter onayı olmadığı için macOS ilk açılışı engellerse **Sistem Ayarları > Gizlilik ve
+Güvenlik > Yine de Aç** seçeneğini kullanın. Tekerlek ve yan düğmeler için **Erişilebilirlik**
+iznini açın. macOS 27.3 ve sonrasında bu izin **Sistem ve Uygulama Korumasını Geçersiz Kılma**
+bölümündedir.
+
+Güncellemeleri **Ayarlar > Güncellemeler** bölümünden yönetebilirsiniz.
+[Kurulum ve sık sorulan sorular](https://anilmetin0.github.io/winmouse/tr/#download)
 
 ## Contributing
 
