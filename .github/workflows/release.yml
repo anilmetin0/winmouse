@@ -11,9 +11,15 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report the build toolchain
+        run: |
+          xcodebuild -version
+          xcrun swiftc --version
       - name: Check release tooling and Homebrew cask
         run: |
           python3 scripts/test-update-cask.py
@@ -68,7 +74,9 @@ jobs:
           # Only suffixed versions (1.2.0-beta.1) are prereleases, so releases/latest always has a download.
           release_args=()
           if [[ "$version" == *-* ]]; then release_args+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" WinMouse-*.dmg \
+          assets=(WinMouse-*.dmg)
+          if [[ "$version" != *-* ]]; then assets+=(update.json); fi
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
             --title "WinMouse $version" --notes-file notes.md --verify-tag "${release_args[@]}"
       - name: Pin the stable Homebrew cask
         if: ${{ !contains(github.ref_name, '-') }}
@@ -81,9 +89,3 @@ jobs:
           content_sha=$(git hash-object Casks/winmouse.rb)
           python3 scripts/update-cask.py "$version" "$checksum" --github-sha "$content_sha" > cask-update.json
           gh api --method PUT "repos/$GH_REPO/contents/Casks/winmouse.rb" --input cask-update.json
-      - name: Publish native update information
-        if: ${{ !contains(github.ref_name, '-') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" update.json

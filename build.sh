@@ -13,13 +13,13 @@ cd "$(dirname "$0")"
 SDK="$(xcrun --show-sdk-path 2>/dev/null)"
 MIN=14.0
 # The module cache goes under build/ for the same reason: the default lives in /var/folders.
-SWIFTC=(xcrun swiftc -O -swift-version 6 -disable-sandbox -sdk "$SDK" -module-cache-path build/ModuleCache)
+SWIFTC=(xcrun swiftc -O -whole-module-optimization -swift-version 6 -disable-sandbox -sdk "$SDK" -module-cache-path build/ModuleCache)
 mkdir -p build
 
 # Reference math, event mapping and update file checks; no event tap or HID writes.
 TESTED=(Sources/WinMouse/WindowsPointer.swift Sources/WinMouse/WindowsImport.swift Sources/WinMouse/ScrollAnimation.swift
         Sources/WinMouse/WheelEvents.swift Sources/WinMouse/Buttons.swift Sources/WinMouse/Settings.swift Sources/Shared/UpdateSupport.swift)
-"${SWIFTC[@]}" -target "arm64-apple-macos$MIN" "${TESTED[@]}" Sources/SelfTest/*.swift -o build/selftest
+"${SWIFTC[@]}" -target "$(uname -m)-apple-macos$MIN" "${TESTED[@]}" Sources/SelfTest/*.swift -o build/selftest
 build/selftest
 [[ "${1:-}" == "selftest" ]] && exit 0
 
@@ -40,6 +40,14 @@ cp LICENSE NOTICE "$APP/Contents/Resources/"
 # so macOS forgets the permission after a rebuild; CODESIGN_IDENTITY="Your Certificate" avoids that.
 codesign --force --sign "${CODESIGN_IDENTITY:--}" --timestamp=none "$APP/Contents/MacOS/WinMouseUpdater"
 codesign --force --sign "${CODESIGN_IDENTITY:--}" --timestamp=none "$APP"
+for binary in WinMouse WinMouseUpdater; do
+    executable="$APP/Contents/MacOS/$binary"
+    lipo "$executable" -verify_arch arm64
+    lipo "$executable" -verify_arch x86_64
+done
+codesign --verify --deep --strict "$APP"
+cmp LICENSE "$APP/Contents/Resources/LICENSE"
+cmp NOTICE "$APP/Contents/Resources/NOTICE"
 echo "Ready: $APP"
 [[ "${1:-}" == "dmg" ]] || exit 0
 

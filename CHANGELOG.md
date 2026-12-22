@@ -13,10 +13,21 @@ and the date, and it becomes the release notes on GitHub.
 
 ### Changed
 
+- Smaller app and updater executables for Apple silicon and Intel. WinMouse still supports
+  macOS 14 and later and keeps your existing mouse settings.
+- The disk image and update information now ship together so the built-in updater can
+  find a release as soon as it goes live.
 - Smooth scrolling does less work when you turn the wheel again mid-scroll. The distance,
   timing and response to direction changes stay the same.
 - The app now includes the GPLv3 license and the WinMouse copyright and attribution terms
   in its Resources folder. WinMouse is licensed under GPL-3.0-or-later.
+
+### Updating
+
+Use **Check for Updates…** in WinMouse, or run `brew upgrade --cask anilmetin0/winmouse/winmouse`
+for a Homebrew installation. For a manual install, open the DMG and drag WinMouse to Applications.
+WinMouse is not notarized by Apple. See the [first launch instructions](https://github.com/anilmetin0/winmouse#first-launch)
+if macOS blocks the app or asks for Accessibility access again.
 
 ## [0.3.2] - 2026-12-17
 

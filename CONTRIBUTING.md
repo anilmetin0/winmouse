@@ -14,14 +14,14 @@ code.
 
 ## Build and self-test
 
-Use macOS with Xcode or the Xcode Command Line Tools:
+Release builds use Xcode 27.3. For local builds, use Xcode or the Xcode Command Line Tools:
 
 ```sh
 ./build.sh selftest
 ./build.sh
 ```
 
-The first command compiles and runs the pointer and scroll reference-vector checks. The second also
+The first command compiles and runs the pointer and scroll reference-vector checks on the host architecture. The second also
 builds a universal `build/WinMouse.app` for Apple Silicon and Intel. For changes to the math, add or
 update a focused test in `Sources/SelfTest`.
 
