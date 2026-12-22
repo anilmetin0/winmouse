@@ -9,6 +9,11 @@ import AppKit
 
 func scrollTests() {
     wheelSequenceTests()
+    // Two notches at the same instant must retain the previous segment's velocity.
+    var burst = WheelAnimation()
+    for t in [0.0, 0.05, 0.05] { burst.notch(at: t, distance: 100) }
+    check(abs(burst.position(at: 0.1) - 91.4651) < 0.0001, "same-time notches lost incoming velocity")
+    check(burst.position(at: 0.4) == 300, "same-time notches lost distance")
     check(inverseDeltaDuration(100) == 0.2, "Tinv(100) = \(inverseDeltaDuration(100)) s, want 0.2")
     check(abs(inverseDeltaDuration(480) - 0.1) < 1e-12, "Tinv(480) = \(inverseDeltaDuration(480)) s, want 0.1")
     // Lines and characters share the factor, so this is also 3 characters per tilt.

@@ -20,7 +20,7 @@ func inverseDeltaDuration(_ distance: Double) -> Double { min(max(14 - abs(dista
 private let epsilon = 0.01
 
 /// CSS `cubic-bezier(x1, y1, x2, y2)`.
-struct CubicBezier {
+private struct CubicBezier {
     private let ax, bx, cx, ay, by, cy: Double
 
     init(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) {
@@ -28,24 +28,18 @@ struct CubicBezier {
         cy = 3 * y1; by = 3 * (y2 - y1) - cy; ay = 1 - cy - by
     }
 
-    /// Progress at time fraction `x`.
-    func value(_ x: Double) -> Double {
-        if x <= 0 { return 0 }
-        if x >= 1 { return 1 }
-        let t = solve(x)
-        return ((ay * t + by) * t + cy) * t
+    func value(atParameter t: Double) -> Double {
+        ((ay * t + by) * t + cy) * t
     }
 
-    /// Slope of progress over time fraction at `x`.
-    func slope(_ x: Double) -> Double {
-        let t = solve(min(max(x, 0), 1))
+    func slope(atParameter t: Double) -> Double {
         let dx = (3 * ax * t + 2 * bx) * t + cx, dy = (3 * ay * t + 2 * by) * t + cy
         return dx == 0 && dy == 0 ? 0 : dy / dx
     }
 
     /// The curve parameter at time fraction `x`, by bisection: x grows with it because x1 and x2
     /// lie in [0, 1].
-    private func solve(_ x: Double) -> Double {
+    func solve(_ x: Double) -> Double {
         var lo = 0.0, hi = 1.0
         for _ in 0..<100 {
             let t = (lo + hi) / 2
@@ -63,7 +57,11 @@ struct WheelAnimation {
 
     func position(at t: Double) -> Double {
         let x = duration > 0 ? (t - startTime) / duration : 1
-        return x >= 1 ? target : x <= 0 ? start : start + (target - start) * curve.value(x)
+        return x >= 1 ? target : x <= 0 ? start : position(atParameter: curve.solve(x))
+    }
+
+    private func position(atParameter u: Double) -> Double {
+        start + (target - start) * curve.value(atParameter: u)
     }
 
     func isFinished(at t: Double) -> Bool { t >= startTime + duration }
@@ -77,7 +75,12 @@ struct WheelAnimation {
             duration = inverseDeltaDuration(distance); curve = easeInOut(slope: 0)
             return
         }
-        let newTarget = target + distance, p = position(at: t), v = velocity(at: t)
+        // Both the position and the incoming velocity use the same point on the curve.
+        let x = duration > 0 ? (t - startTime) / duration : 1
+        let u = curve.solve(min(max(x, 0), 1))
+        let p = x >= 1 ? target : x <= 0 ? start : position(atParameter: u)
+        let v = x >= 1 ? 0 : curve.slope(atParameter: u) * (target - start) / duration
+        let newTarget = target + distance
         let delta = newTarget - p
         // 2.5 times what the current speed needs for the rest, but only while it heads there.
         let bound = abs(v) >= epsilon && delta / v > 0 ? 2.5 * delta / v : .infinity
@@ -94,11 +97,6 @@ struct WheelAnimation {
     /// off (windows-scroll.md §2.4).
     mutating func jump(at t: Double, distance: Double) {
         target += distance; start = target; startTime = t; duration = 0
-    }
-
-    private func velocity(at t: Double) -> Double {
-        let x = duration > 0 ? (t - startTime) / duration : 1
-        return x >= 1 ? 0 : curve.slope(x) * (target - start) / duration
     }
 }
 

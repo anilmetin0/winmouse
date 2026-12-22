@@ -49,7 +49,7 @@ func fixtureRecord(_ event:String) {
  if let file=try? FileHandle(forWritingTo:path) { _ = try? file.seekToEnd();try? file.write(contentsOf:Data("\\(event) \\(version)\\n".utf8));try? file.close() }
 }
 @MainActor final class PointerController {
- var mice:[String]=[]; var onMiceChange:(@MainActor ()->Void)?
+ var mice:[ConnectedMouse]=[]; var onMiceChange:(@MainActor ()->Void)?
  func apply(_ settings:Settings) {}
  func restoreAll() { fixtureRecord("restore") }
 }
