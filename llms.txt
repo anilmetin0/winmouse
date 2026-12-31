@@ -1,0 +1,30 @@
+# WinMouse
+
+> Free, open source (GPLv3) menu bar app that makes an external mouse behave on a Mac as it does on Windows: pointer speed and acceleration, wheel scrolling, side buttons and Ctrl + wheel zoom.
+
+- Needs macOS 14 or later, on Apple silicon or Intel.
+- Trackpads and Magic Mouse keep their own scrolling.
+- The wheel and the side buttons need one macOS permission. Pointer speed and acceleration work without it.
+- Imports mouse settings from a Windows PC with one command and a short code.
+- Does not assign other actions to buttons, keep settings per app, add gestures or change settings stored in the mouse.
+- Contacts GitHub only for updates. No account, no usage data.
+- Signed and notarized by Apple since 1.0.0.
+- Made by Anıl Metin (https://github.com/anilmetin0). This site, the GitHub repository and its Homebrew tap are the official sources. Not affiliated with Apple or Microsoft.
+
+## Install
+- [Download for Mac](https://anilmetin0.github.io/winmouse/#download)
+- Homebrew: `brew tap anilmetin0/winmouse https://github.com/anilmetin0/winmouse && brew trust anilmetin0/winmouse && brew install --cask anilmetin0/winmouse/winmouse`
+
+## Guides
+- [Mac mouse settings if you come from Windows](https://anilmetin0.github.io/winmouse/windows-mouse-on-mac/)
+- [WinMouse, LinearMouse, Mac Mouse Fix, Mos and BetterMouse compared](https://anilmetin0.github.io/winmouse/mac-mouse-apps/)
+
+## Documentation
+- [README](https://github.com/anilmetin0/winmouse#readme)
+- [Changelog](https://github.com/anilmetin0/winmouse/blob/main/CHANGELOG.md)
+- [Research notes](https://github.com/anilmetin0/winmouse/tree/main/docs/research)
+
+## Türkçe
+- [Ana sayfa](https://anilmetin0.github.io/winmouse/tr/)
+- [Windows’tan Mac’e geçenler için fare ayarları](https://anilmetin0.github.io/winmouse/tr/mac-windows-fare-ayarlari/)
+- [Mac fare uygulamaları](https://anilmetin0.github.io/winmouse/tr/mac-fare-uygulamalari/)

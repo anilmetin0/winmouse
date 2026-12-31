@@ -25,23 +25,24 @@
   <meta name="twitter:description" content="Bring Windows mouse acceleration, pointer speed and wheel scrolling to your Mac. WinMouse is free, open source and leaves your trackpad unchanged.">
   <meta name="twitter:image" content="https://anilmetin0.github.io/winmouse/og/og-en.png">
   <meta name="twitter:image:alt" content="WinMouse on a green desk mat with the Windows pointer acceleration curve printed on it.">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#0b1310">
-  <link rel="icon" href="images/favicon.svg?v=0.3.0" type="image/svg+xml">
-  <link rel="icon" href="images/favicon-32.png?v=0.3.0" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" type="image/webp" imagesrcset="images/en-general-600.webp 600w, images/en-general-1000.webp 1000w" imagesizes="(max-width: 900px) 92vw, 560px" fetchpriority="high">
-  <link rel="stylesheet" href="site.css?v=1218b">
+  <link rel="icon" href="images/favicon.svg?v=1.0.0" type="image/svg+xml">
+  <link rel="icon" href="images/favicon-32.png?v=1.0.0" sizes="32x32" type="image/png">
+  <link rel="icon" href="images/favicon-48.png?v=1.0.0" sizes="48x48" type="image/png">
+  <link rel="icon" href="images/favicon-96.png?v=1.0.0" sizes="96x96" type="image/png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=1.0.0">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" type="image/webp" imagesrcset="images/en-general-600.webp 600w, images/en-general-1000.webp 1000w" imagesizes="(max-width: 900px) calc(100vw - 86px), (max-width: 1268px) 50vw, 637px" fetchpriority="high">
+  <link rel="stylesheet" href="site.css?v=1231b">
   <script src="site.js?v=1218c" defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "WinMouse", "description": "Bring Windows mouse acceleration, pointer speed and wheel scrolling to your Mac. WinMouse is free, open source and leaves your trackpad unchanged.", "url": "https://anilmetin0.github.io/winmouse/", "inLanguage": "en", "image": "https://anilmetin0.github.io/winmouse/images/icon-256.png", "screenshot": ["https://anilmetin0.github.io/winmouse/images/en-general-1000.webp", "https://anilmetin0.github.io/winmouse/images/en-pointer-1000.webp", "https://anilmetin0.github.io/winmouse/images/en-wheel-1000.webp", "https://anilmetin0.github.io/winmouse/images/en-buttons-1000.webp"], "operatingSystem": "macOS 14 or later", "applicationCategory": "UtilitiesApplication", "softwareVersion": "0.3.3", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/anilmetin0/winmouse/releases/download/v0.3.3/WinMouse-0.3.3.dmg", "codeRepository": "https://github.com/anilmetin0/winmouse", "sameAs": ["https://github.com/anilmetin0/winmouse"], "author": {"@type": "Person", "name": "Anıl Metin", "url": "https://github.com/anilmetin0"}, "featureList": ["Windows Enhance pointer precision curve and pointer speed slider", "Chrome and Edge style wheel scrolling", "Ctrl + wheel zoom", "Side buttons go back and forward", "Separate pointer settings for each mouse", "Import from Windows", "Automatic updates"], "availableLanguage": ["en", "tr"]}</script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "Is WinMouse free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. WinMouse is free and open source under the GPLv3 license. It has no account and no telemetry."}}, {"@type": "Question", "name": "Does it change my system settings?", "acceptedAnswer": {"@type": "Answer", "text": "No. WinMouse writes nothing to system preferences. It sets the pointer curve on each external mouse's own device entry and keeps the previous values. Those values go back when you pause or quit WinMouse, and at the next launch if it crashed. Unplugging the mouse or restarting the Mac also clears them."}}, {"@type": "Question", "name": "macOS says WinMouse can't be opened", "acceptedAnswer": {"@type": "Answer", "text": "WinMouse is not notarized by Apple, so macOS blocks the first launch. Open System Settings, then Privacy & Security, find the message about WinMouse and click Open Anyway. After that it opens like any other app."}}, {"@type": "Question", "name": "Why does it need Accessibility access?", "acceptedAnswer": {"@type": "Answer", "text": "To read wheel and side-button events and post the scrolling and shortcuts that replace them. On macOS 27.3 and later this permission is called System & App Protection Override. The pointer curve works without it."}}, {"@type": "Question", "name": "Can I run it next to LinearMouse, Mac Mouse Fix or Mos?", "acceptedAnswer": {"@type": "Answer", "text": "Quit them first. They change the same mouse settings and wheel events, and the two apps undo each other. WinMouse warns you in its settings when one of them is running."}}, {"@type": "Question", "name": "A side button does nothing in my app", "acceptedAnswer": {"@type": "Answer", "text": "WinMouse only sends Back and Forward shortcuts to Finder, Safari, System Settings, App Store, Music, TV, Preview and Xcode, because Command-[ means indent in many other apps. Chrome, Edge, Firefox, VS Code and JetBrains IDEs get the buttons directly. Shortcuts are sent by key position, so with a keyboard layout where [ sits elsewhere an app may not react. Open an issue on GitHub with the app's name and your layout."}}, {"@type": "Question", "name": "How close is it to Windows?", "acceptedAnswer": {"@type": "Answer", "text": "The curve and the scrolling use Windows' and Chromium's own numbers. Two small differences remain: macOS measures diagonal movement a little slower, up to 12 %, and it cannot blend two curve segments the way Windows does for one report. The research notes on GitHub have the details."}}, {"@type": "Question", "name": "How do I uninstall it?", "acceptedAnswer": {"@type": "Answer", "text": "Quit WinMouse from its menu, then run brew uninstall --cask winmouse if Homebrew installed it, or move it from Applications to the Trash. Remove it from the Accessibility (or System & App Protection Override) list in System Settings."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "WinMouse", "description": "Bring Windows mouse acceleration, pointer speed and wheel scrolling to your Mac. WinMouse is free, open source and leaves your trackpad unchanged.", "url": "https://anilmetin0.github.io/winmouse/", "inLanguage": ["en", "tr"], "image": "https://anilmetin0.github.io/winmouse/images/icon-256.png", "screenshot": ["https://anilmetin0.github.io/winmouse/images/en-general-1000.webp", "https://anilmetin0.github.io/winmouse/images/en-pointer-1000.webp", "https://anilmetin0.github.io/winmouse/images/en-wheel-1000.webp", "https://anilmetin0.github.io/winmouse/images/en-buttons-1000.webp"], "operatingSystem": "macOS 14 or later", "applicationCategory": "UtilitiesApplication", "softwareVersion": "1.0.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/anilmetin0/winmouse/releases/download/v1.0.0/WinMouse-1.0.0.dmg", "sameAs": ["https://github.com/anilmetin0/winmouse"], "author": {"@type": "Person", "name": "Anıl Metin", "url": "https://github.com/anilmetin0"}, "featureList": ["Windows Enhance pointer precision curve and pointer speed slider", "Chrome and Edge style wheel scrolling", "Ctrl + wheel zoom", "Side buttons go back and forward", "Separate pointer settings for each mouse", "Import from Windows with a short code", "Plain wheel for virtual machines and remote desktops", "Automatic updates"]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="WinMouse home"><img src="images/icon-72.png" srcset="images/icon-72.png 72w, images/icon-144.png 144w" sizes="34px" alt="" width="34" height="34"><span class="brand-name">WinMouse</span></a>
+    <a class="brand" href="./" aria-label="WinMouse home"><img src="images/icon-72.webp" srcset="images/icon-72.webp 72w, images/icon-144.webp 144w" sizes="34px" alt="" width="34" height="34"><span class="brand-name">WinMouse</span></a>
     <nav aria-label="Main">
       <button class="sections-toggle" type="button" aria-expanded="false" aria-controls="sections" aria-label="Menu"><span aria-hidden="true"></span></button>
       <div id="sections">
@@ -66,13 +67,13 @@
         <h1 id="hero-h">Make your mouse feel like it does on Windows</h1>
         <p class="lede">Import your Windows pointer speed, acceleration and scrolling settings. Use the side buttons to go back and forward. Your trackpad stays the same.</p>
         <div class="actions">
-          <a class="btn" data-asset="dmg" href="https://github.com/anilmetin0/winmouse/releases/latest"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Download for Mac</a>
-          <a class="btn ghost" href="#download">Install with Homebrew</a>
+          <a class="btn" data-asset="dmg" href="https://github.com/anilmetin0/winmouse/releases/latest"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Download for Mac</a>
+          <a class="btn ghost" href="#download"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9h10v9.5a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2zM15.5 11.5h2a2 2 0 0 1 2 2V16a2 2 0 0 1-2 2h-2M9 12.5V17M12 12.5V17M5.5 9a2.6 2.6 0 0 1 2-4.3 3.5 3.5 0 0 1 6.2.2A2.3 2.3 0 0 1 15.5 9"/></svg>Install with Homebrew</a>
         </div>
-        <p class="reqs">Version <span data-version>0.3.3</span> · macOS 14 or later · Apple silicon and Intel</p>
+        <p class="reqs">Version <span data-version>1.0.0</span> · macOS 14 or later · Apple silicon and Intel</p>
       </div>
       <div class="stage hero-stage">
-        <img src="images/en-general-1000.webp" srcset="images/en-general-600.webp 600w, images/en-general-1000.webp 1000w" sizes="(max-width: 900px) 92vw, 560px" width="1000" height="968" fetchpriority="high" alt="The WinMouse settings window on the General tab, with switches for WinMouse and Start when you log in, the Import from Windows button and automatic updates, version 0.3.2.">
+        <img src="images/en-general-1000.webp" srcset="images/en-general-600.webp 600w, images/en-general-1000.webp 1000w" sizes="(max-width: 900px) calc(100vw - 86px), (max-width: 1268px) 50vw, 637px" width="1000" height="936" fetchpriority="high" alt="The WinMouse settings window on the General tab, with switches for WinMouse and Start when you log in, the Import from Windows button and automatic updates.">
       </div>
     </div>
   </section>
@@ -86,33 +87,33 @@
             <span class="n" aria-hidden="true">01</span>
             <h3>Windows pointer acceleration</h3>
             <p>Set pointer speed from 1 to 20, with 10 as the Windows default. Turn off “Enhance pointer precision” if you prefer a constant speed.</p>
-            <img class="inline-shot" src="images/en-pointer-1000.webp" srcset="images/en-pointer-600.webp 600w, images/en-pointer-1000.webp 1000w" sizes="92vw" width="1000" height="1172" loading="lazy" alt="The Pointer tab: Windows pointer movement on, pointer speed 10 between Slow and Fast, Enhance pointer precision on, Windows system and screen scale at 100%, and the acceleration curve.">
+            <div class="stage inline-shot"><img src="images/en-pointer-1000.webp" srcset="images/en-pointer-600.webp 600w, images/en-pointer-1000.webp 1000w" sizes="calc(92vw - 42px)" width="1000" height="1248" loading="lazy" alt="The Pointer tab: Windows pointer movement on, pointer speed 10 between Slow and Fast, Enhance pointer precision on, Windows system and screen scale at 100%, and the acceleration curve."></div>
           </li>
           <li class="step">
             <span class="n" aria-hidden="true">02</span>
             <h3>Wheel scrolling like Chrome and Edge</h3>
-            <p>Each notch scrolls three lines by default, with a short, smooth glide. Hold Shift to scroll sideways or Control to zoom. Trackpads and Magic Mouse keep their usual scrolling.</p>
-            <img class="inline-shot" src="images/en-wheel-1000.webp" srcset="images/en-wheel-600.webp 600w, images/en-wheel-1000.webp 1000w" sizes="92vw" width="1000" height="770" loading="lazy" alt="The Wheel tab: Windows scrolling on, 3 lines to scroll at a time, 3 characters horizontally, smooth scrolling on, Down motion scrolls down, and Control + wheel zooms on.">
+            <p>Each notch glides the same distance, three lines by default, however fast you turn the wheel. Hold Shift to scroll sideways or Control to zoom. Trackpads and Magic Mouse keep their usual scrolling.</p>
+            <div class="stage inline-shot"><img src="images/en-wheel-1000.webp" srcset="images/en-wheel-600.webp 600w, images/en-wheel-1000.webp 1000w" sizes="calc(92vw - 42px)" width="1000" height="770" loading="lazy" alt="The Wheel tab: Windows scrolling on, 3 lines to scroll at a time, 3 characters horizontally, smooth scrolling on, Down motion scrolls down, and Control + wheel zooms on."></div>
           </li>
           <li class="step">
             <span class="n" aria-hidden="true">03</span>
             <h3>Side buttons go back and forward</h3>
             <p>Press and release a side button to move back or forward in your browser, Finder or a supported code editor.</p>
-            <img class="inline-shot" src="images/en-buttons-1000.webp" srcset="images/en-buttons-600.webp 600w, images/en-buttons-1000.webp 1000w" sizes="92vw" width="1000" height="406" loading="lazy" alt="The Buttons tab: Side buttons go back and forward is on. Finder, Safari and other Apple apps go back and forward too, and games keep their own buttons.">
+            <div class="stage inline-shot"><img src="images/en-buttons-1000.webp" srcset="images/en-buttons-600.webp 600w, images/en-buttons-1000.webp 1000w" sizes="calc(92vw - 42px)" width="1000" height="406" loading="lazy" alt="The Buttons tab: Side buttons go back and forward is on. Finder, Safari and other Apple apps go back and forward too, and games keep their own buttons."></div>
           </li>
           <li class="step">
             <span class="n" aria-hidden="true">04</span>
             <h3>Import from Windows</h3>
-            <p>Choose “Import from Windows” in General. Run the PowerShell command on your PC, then paste the output into WinMouse to import pointer speed, acceleration, display scale and wheel settings.</p>
-            <img class="inline-shot" src="images/en-import-1040.webp" srcset="images/en-import-600.webp 600w, images/en-import-1040.webp 1040w" sizes="92vw" width="1040" height="980" loading="lazy" alt="The Import from Windows sheet: step 1 shows the PowerShell command with a Copy Command button, step 2 has a field to paste what it printed.">
+            <p>Copy the <a href="https://github.com/anilmetin0/winmouse#import-from-windows">PowerShell command</a> on your PC and run it. Type the short code it shows into “Import from Windows” in WinMouse to bring over pointer speed, acceleration, display scale and wheel settings, including scroll direction. You see what will change before you import.</p>
+            <div class="stage inline-shot"><img src="images/en-import-1040.webp" srcset="images/en-import-600.webp 600w, images/en-import-1040.webp 1040w" sizes="calc(92vw - 42px)" width="1040" height="932" loading="lazy" alt="The Import from Windows sheet: the PowerShell command with a Copy Command button, a field with the short code from the PC, and the old and new value of each setting that will change."></div>
           </li>
         </ol>
         <div class="story-pin" aria-hidden="true">
           <div class="stage story-stage">
-            <div class="shot v0"><img src="images/en-pointer-1000.webp" srcset="images/en-pointer-600.webp 600w, images/en-pointer-1000.webp 1000w" sizes="600px" width="1000" height="1172" loading="lazy" alt=""></div>
+            <div class="shot v0"><img src="images/en-pointer-1000.webp" srcset="images/en-pointer-600.webp 600w, images/en-pointer-1000.webp 1000w" sizes="600px" width="1000" height="1248" loading="lazy" alt=""></div>
             <div class="shot v1"><img src="images/en-wheel-1000.webp" srcset="images/en-wheel-600.webp 600w, images/en-wheel-1000.webp 1000w" sizes="600px" width="1000" height="770" loading="lazy" alt=""></div>
             <div class="shot v2"><img src="images/en-buttons-1000.webp" srcset="images/en-buttons-600.webp 600w, images/en-buttons-1000.webp 1000w" sizes="600px" width="1000" height="406" loading="lazy" alt=""></div>
-            <div class="shot v3"><img src="images/en-import-1040.webp" srcset="images/en-import-600.webp 600w, images/en-import-1040.webp 1040w" sizes="600px" width="1040" height="980" loading="lazy" alt=""></div>
+            <div class="shot v3"><img src="images/en-import-1040.webp" srcset="images/en-import-600.webp 600w, images/en-import-1040.webp 1040w" sizes="600px" width="1040" height="932" loading="lazy" alt=""></div>
           </div>
         </div>
       </div>
@@ -123,13 +124,29 @@
     <div class="wrap">
       <h2 id="features-h">Features</h2>
       <ul class="features">
-        <li><h3>Mouse profiles</h3><p>Save separate pointer speeds and acceleration settings for each mouse model.</p></li>
-        <li><h3>Display scaling</h3><p>Enter the display scale you used on Windows to adjust how far the pointer travels.</p></li>
-        <li><h3>Scroll direction</h3><p>Choose which way the wheel scrolls independently of the trackpad.</p></li>
-        <li><h3>Horizontal scrolling</h3><p>Set how many characters to scroll when you tilt the wheel.</p></li>
-        <li><h3>Restore settings</h3><p>Pause or quit WinMouse to restore the original settings for each mouse.</p></li>
-        <li><h3>Updates</h3><p>Manage automatic updates in Settings. If you installed WinMouse with Homebrew, updates go through Homebrew.</p></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="10" height="16" rx="5"/><path d="M8 7.5v3M16 4.2a5 5 0 0 1 5 5v5.6a5 5 0 0 1-5 5"/></svg><div><h3>Mouse profiles</h3><p>Save separate pointer speeds and acceleration settings for each mouse model.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M13 7.5h3.5V11M11 13.5H7.5V10"/></svg><div><h3>Display scaling</h3><p>Enter the display scale you used on Windows to adjust how far the pointer travels.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4.5 7.5 8 4l3.5 3.5M16 4v16M12.5 16.5 16 20l3.5-3.5"/></svg><div><h3>Scroll direction</h3><p>Keep natural scrolling on the trackpad while the wheel scrolls the way it does on Windows.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="4.5"/><path d="M12 6.5v3.5M4 9.5 1.5 12 4 14.5M20 9.5l2.5 2.5-2.5 2.5"/></svg><div><h3>Horizontal scrolling</h3><p>Set how many characters to scroll when you tilt the wheel.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 8v5M8 10.5h5"/></svg><div><h3>Zoom on any keyboard</h3><p>Control + wheel zooms the right way on Turkish, French and other keyboard layouts too.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V6.5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h5M3 8.5h18M13 12.5l8 3-3.5 1.5-1.5 3.5z"/></svg><div><h3>The window you point at</h3><p>The wheel and the side buttons act on the window under the pointer, even when another app is in front.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="14" rx="2"/><path d="M8 21h8"/><rect x="10.5" y="8.5" width="7.5" height="5.5" rx="1"/></svg><div><h3>Windows inside your Mac</h3><p>Parallels, VMware, UTM and Windows App get the wheel unchanged, so Windows does its own scrolling and zooming.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5v5h5M4.6 9.5a8 8 0 1 1-.5 4.5"/></svg><div><h3>Restore settings</h3><p>Pause or quit WinMouse to restore the original settings for each mouse.</p></div></li>
+        <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V16M8.5 12.5 12 16l3.5-3.5"/></svg><div><h3>Updates</h3><p>Turn automatic updates on or off in Settings › General. If you installed WinMouse with Homebrew, updates go through Homebrew.</p></div></li>
       </ul>
+    </div>
+  </section>
+
+  <section id="light" class="sec tight" aria-labelledby="light-h">
+    <div class="wrap">
+      <h2 id="light-h">Small and quiet</h2>
+      <p class="sub">Made for the Mac and light enough to leave running all day.</p>
+      <dl class="figures">
+        <div><dt>Download</dt><dd>1.5 MB</dd></div>
+        <div><dt>Installed</dt><dd>3.3 MB</dd></div>
+        <div><dt>Memory</dt><dd data-memory>13 MB</dd></div>
+        <div><dt>Processor, at rest</dt><dd data-cpu>0%</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -138,51 +155,45 @@
       <h2 id="privacy-h">Permissions and privacy</h2>
       <p class="sub">One permission, and only for the wheel and the side buttons.</p>
       <ul class="cards">
-        <li class="card"><h3>Accessibility</h3><p>WinMouse reads wheel and side-button events and posts the scrolling and shortcuts that replace them. On macOS 27.3 and later the permission is called System &amp; App Protection Override. The pointer curve works without it.</p></li>
-        <li class="card"><h3>No system preferences</h3><p>It writes nothing to system preferences. The curve is set on each external mouse's own device entry, and the previous values are kept. Unplugging the mouse or restarting the Mac also clears them.</p></li>
-        <li class="card"><h3>No telemetry</h3><p>Only the update check and the download contact GitHub, and you can turn them off in Settings.</p></li>
+        <li class="card"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M16 7.5l3 3"/></svg><h3>System &amp; App Protection Override</h3><p>WinMouse needs this permission to change what the wheel and the side buttons do. On macOS 26 and earlier it is called Accessibility. Pointer speed and acceleration work without it.</p></li>
+        <li class="card"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><h3>System settings stay the same</h3><p>WinMouse changes how each external mouse behaves, not your macOS settings. The mouse gets its previous values back when you pause or quit WinMouse, or at the next launch after a crash.</p></li>
+        <li class="card"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12c1.9-3.5 4.9-5.5 8.5-5.5s6.6 2 8.5 5.5c-1.9 3.5-4.9 5.5-8.5 5.5S5.4 15.5 3.5 12zM4.5 19.5l15-15"/><circle cx="12" cy="12" r="2.5"/></svg><h3>No usage data</h3><p>WinMouse contacts GitHub only to check for updates and download them. You can turn off automatic updates in Settings.</p></li>
       </ul>
     </div>
   </section>
 
   <section id="download" class="sec raised" aria-labelledby="download-h">
     <div class="wrap">
-      <h2 id="download-h">Download and set up in three steps</h2>
+      <h2 id="download-h">Download and set up in two steps</h2>
       <ol class="installs">
         <li class="card install">
           <span class="num" aria-hidden="true">1</span>
           <h3>Install</h3>
-          <p>Paste these Homebrew commands into Terminal.</p>
-          <div class="term"><pre id="brew" tabindex="0">brew tap anilmetin0/winmouse https://github.com/anilmetin0/winmouse
+          <a class="btn get" data-asset="dmg" href="https://github.com/anilmetin0/winmouse/releases/latest"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>Download for Mac <span class="size">1.5 MB</span></span></a>
+          <p>Open the file, drag WinMouse to Applications and open it from there.</p>
+          <h4><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9h10v9.5a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2zM15.5 11.5h2a2 2 0 0 1 2 2V16a2 2 0 0 1-2 2h-2M9 12.5V17M12 12.5V17M5.5 9a2.6 2.6 0 0 1 2-4.3 3.5 3.5 0 0 1 6.2.2A2.3 2.3 0 0 1 15.5 9"/></svg>Or with Homebrew, in Terminal</h4>
+          <div class="term"><pre id="brew">brew tap anilmetin0/winmouse https://github.com/anilmetin0/winmouse
 brew trust anilmetin0/winmouse
 brew install --cask anilmetin0/winmouse/winmouse
 open -a WinMouse</pre></div>
           <button class="btn copy" type="button" data-copy="brew" data-label="Copy commands"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="lbl" aria-live="polite">Copy commands</span></button>
           <p class="note">Homebrew 7 and later need <code>brew trust</code>. Older versions can skip that line.</p>
-          <details class="more-box">
-            <summary>No Homebrew? Download the disk image<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-            <div class="more-body">
-              <a class="btn ghost" data-asset="dmg" href="https://github.com/anilmetin0/winmouse/releases/latest"><span>WinMouse <span data-version>0.3.3</span> disk image</span></a>
-              <p>Open it and drag WinMouse to Applications. Its SHA-256 checksum is on the same release page.</p>
-            </div>
-          </details>
         </li>
         <li class="card install">
           <span class="num" aria-hidden="true">2</span>
-          <h3>Open it the first time</h3>
-          <p>WinMouse is not notarized by Apple, so macOS blocks the first launch. Open System Settings › Privacy &amp; Security, find the message about WinMouse and click Open Anyway. macOS asks once.</p>
-        </li>
-        <li class="card install">
-          <span class="num" aria-hidden="true">3</span>
           <h3>Allow the permission</h3>
-          <p>When WinMouse asks, turn it on in Privacy &amp; Security › Accessibility, or System &amp; App Protection Override on macOS 27.3 and later. A mouse icon appears in the menu bar. Click it to pause WinMouse or open its settings.</p>
+          <ul class="points">
+            <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 8.5h18M8.5 14l2.3 2.3 4.7-4.7"/></svg><div><p>The first time you open WinMouse, a welcome window shows the steps for your version of macOS. You can also import your Windows settings there and have WinMouse start when you log in.</p></div></li>
+            <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M16 7.5l3 3"/></svg><div><p>The wheel and the side buttons need one permission. On macOS 27.3 and later, open System Settings › Privacy &amp; Security › System &amp; App Protection Override. Click +, choose WinMouse, then Override System Protections, and confirm. “Choose Apps” is not enough.</p><p class="note">On macOS 27.0 to 27.2, turn WinMouse on under Device Control and Data Access. On macOS 14 to 26, use Accessibility.</p><p class="note">If you are updating from version 0.3.3 or earlier, give the permission once more.</p></div></li>
+            <li><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 6.5v3.5"/></svg><div><p>Click the mouse icon in the menu bar to pause WinMouse or open its settings.</p></div></li>
+          </ul>
         </li>
       </ol>
       <details class="wide-box">
         <summary>Build from source<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
         <div class="wide-body">
           <p>Needs Xcode or the Xcode Command Line Tools.</p>
-          <div class="term"><pre id="src" tabindex="0">git clone https://github.com/anilmetin0/winmouse.git
+          <div class="term"><pre id="src">git clone https://github.com/anilmetin0/winmouse.git
 cd winmouse
 ./build.sh
 cp -R build/WinMouse.app /Applications/
@@ -199,39 +210,47 @@ open /Applications/WinMouse.app</pre></div>
       <h2 id="faq-h">Frequently asked questions</h2>
       <div class="faq">
         <details>
+          <summary>Why does my mouse feel different on a Mac than on Windows?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <div class="ans"><p>macOS and Windows speed up the pointer in different ways, so the same hand movement ends in a different place. macOS also speeds up the wheel, so a quick turn scrolls much further than a slow one. WinMouse gives external mice the Windows behavior for both. The <a href="windows-mouse-on-mac/">guide for people coming from Windows</a> shows what macOS can do by itself.</p></div>
+        </details>
+        <details>
+          <summary>Can I turn off mouse acceleration on a Mac without an app?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <div class="ans"><p>Yes. Open System Settings › Mouse › Advanced and turn off Pointer acceleration. The pointer then moves at a constant speed. WinMouse is for you if you want the acceleration and speed levels from Windows, or a wheel and side buttons that work as they do there.</p></div>
+        </details>
+        <details>
           <summary>Is WinMouse free?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="ans"><p>Yes. WinMouse is free and open source under the GPLv3 license. It has no account and no telemetry.</p></div>
+          <div class="ans"><p>Yes. WinMouse is free and open source under the GPLv3 license. It needs no account and collects no usage data.</p></div>
         </details>
         <details>
-          <summary>Does it change my system settings?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="ans"><p>No. WinMouse writes nothing to system preferences. It sets the pointer curve on each external mouse's own device entry and keeps the previous values. Those values go back when you pause or quit WinMouse, and at the next launch if it crashed. Unplugging the mouse or restarting the Mac also clears them.</p></div>
+          <summary>Who makes WinMouse, and where are the official downloads?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <div class="ans"><p>Anıl Metin makes WinMouse, and its code is public. The official places are this site, the <a href="https://github.com/anilmetin0/winmouse">GitHub page</a> and its Homebrew tap, <code>anilmetin0/winmouse</code>. Other apps with a similar name are not related to it.</p></div>
         </details>
         <details>
-          <summary>macOS says WinMouse can't be opened<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="ans"><p>WinMouse is not notarized by Apple, so macOS blocks the first launch. Open System Settings › Privacy &amp; Security, find the message about WinMouse and click Open Anyway. After that it opens like any other app.</p></div>
+          <summary>macOS says WinMouse can’t be opened<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <div class="ans"><p>Versions up to 0.3.3 show that warning. Download the current version instead. Apple has checked it, and it opens like any other app.</p></div>
         </details>
         <details>
-          <summary>Why does it need Accessibility access?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="ans"><p>To read wheel and side-button events and post the scrolling and shortcuts that replace them. On macOS 27.3 and later this permission is called System &amp; App Protection Override. The pointer curve works without it.</p></div>
+          <summary>Can I run it next to LinearMouse, Mac Mouse Fix, Mos or BetterMouse?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <div class="ans"><p>Quit them first. They change the same mouse settings, and two apps undo each other’s work. WinMouse warns you in its settings when one of them is running. Not sure which to use? <a href="mac-mouse-apps/">Compare the apps</a>.</p></div>
         </details>
         <details>
-          <summary>Can I run it next to LinearMouse, Mac Mouse Fix or Mos?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="ans"><p>Quit them first. They change the same mouse settings and wheel events, and the two apps undo each other. WinMouse warns you in its settings when one of them is running.</p></div>
+          <summary>The wheel or side buttons stopped working after an update<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <div class="ans"><p>If you came from version 0.3.3 or earlier, macOS needs the permission once more. When it is missing, WinMouse opens a window with the steps. They are also in <a href="#download">setup</a>.</p></div>
         </details>
         <details>
           <summary>A side button does nothing in my app<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
           <div class="ans">
             <p>WinMouse only sends Back and Forward shortcuts to Finder, Safari, System Settings, App Store, Music, TV, Preview and Xcode, because Command-[ means indent in many other apps. Chrome, Edge, Firefox, VS Code and JetBrains IDEs get the buttons directly.</p>
-            <p>Shortcuts are sent by key position, so with a keyboard layout where <code>[</code> sits elsewhere an app may not react. <a href="https://github.com/anilmetin0/winmouse/issues">Open an issue</a> with the app's name and your layout.</p>
+            <p>Shortcuts are sent by key position, so with a keyboard layout where <code>[</code> sits elsewhere an app may not react. <a href="https://github.com/anilmetin0/winmouse/issues">Open an issue</a> with the app’s name and your layout.</p>
           </div>
         </details>
         <details>
           <summary>How close is it to Windows?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="ans"><p>The curve and the scrolling use Windows' and Chromium's own numbers. Two small differences remain: macOS measures diagonal movement a little slower, up to 12 %, and it cannot blend two curve segments the way Windows does for one report. The <a href="https://github.com/anilmetin0/winmouse/tree/main/docs/research">research notes</a> have the details.</p></div>
+          <div class="ans"><p>The pointer uses Windows’ own acceleration curve, and the wheel scrolls like Chrome and Edge do. Two small differences remain: macOS measures diagonal movement up to 12% slower, and the pointer can feel slightly different as it moves from one part of the curve to the next. The <a href="https://github.com/anilmetin0/winmouse/tree/main/docs/research">research notes</a> have the details.</p></div>
         </details>
         <details>
           <summary>How do I uninstall it?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="ans"><p>Quit WinMouse from its menu, then run <code>brew uninstall --cask winmouse</code> if Homebrew installed it, or move it from Applications to the Trash. Remove it from the Accessibility (or System &amp; App Protection Override) list in System Settings.</p></div>
+          <div class="ans"><p>Quit WinMouse from its menu, then run <code>brew uninstall --cask winmouse</code> if Homebrew installed it, or move it from Applications to the Trash. Then remove it from the permission list under System Settings › Privacy &amp; Security.</p></div>
         </details>
       </div>
     </div>
@@ -242,8 +261,8 @@ open /Applications/WinMouse.app</pre></div>
       <div class="end-panel">
         <h2 id="end-h">Get WinMouse for your Mac</h2>
         <div class="actions">
-          <a class="btn" data-asset="dmg" href="https://github.com/anilmetin0/winmouse/releases/latest">Download for Mac</a>
-          <a class="btn ghost" href="https://github.com/anilmetin0/winmouse">Source on GitHub</a>
+          <a class="btn" data-asset="dmg" href="https://github.com/anilmetin0/winmouse/releases/latest"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Download for Mac</a>
+          <a class="btn ghost" href="https://github.com/anilmetin0/winmouse"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 4.58c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Source on GitHub</a>
         </div>
       </div>
     </div>
@@ -252,15 +271,27 @@ open /Applications/WinMouse.app</pre></div>
 
 <footer>
   <div class="wrap">
-    <p><a href="https://github.com/anilmetin0/winmouse/blob/main/LICENSE">GPLv3 license</a></p>
-    <nav aria-label="Project">
-      <a href="https://github.com/anilmetin0/winmouse/releases">All releases</a>
-      <a href="https://github.com/anilmetin0/winmouse/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://github.com/anilmetin0/winmouse/tree/main/docs/research">Research</a>
-      <a href="https://github.com/anilmetin0/winmouse/issues">Report an issue</a>
-      <a href="https://github.com/anilmetin0/winmouse">Source code</a>
-      <a href="tr/" hreflang="tr" lang="tr">Türkçe</a>
+    <nav class="groups" aria-label="Footer">
+      <div>
+        <p>Guides</p>
+        <a href="windows-mouse-on-mac/">Windows mouse settings on a Mac</a>
+        <a href="mac-mouse-apps/">Mac mouse apps compared</a>
+      </div>
+      <div>
+        <p>WinMouse</p>
+        <a href="https://github.com/anilmetin0/winmouse/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://github.com/anilmetin0/winmouse/releases">All releases</a>
+        <a href="https://github.com/anilmetin0/winmouse/tree/main/docs/research">Research</a>
+      </div>
+      <div>
+        <p>Project</p>
+        <a href="https://github.com/anilmetin0/winmouse">Source code</a>
+        <a href="https://github.com/anilmetin0/winmouse/issues">Report an issue</a>
+        <a href="https://github.com/anilmetin0/winmouse/blob/main/LICENSE">GPLv3 license</a>
+        <a href="tr/" hreflang="tr" lang="tr">Türkçe</a>
+      </div>
     </nav>
+    <p class="marks">Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. Windows and PowerShell are trademarks of the Microsoft group of companies. WinMouse is an independent project, not affiliated with or endorsed by either of them.</p>
   </div>
 </footer>
 </body>
