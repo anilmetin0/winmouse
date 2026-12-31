@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Social previews (og/og-en.png, og/og-tr.png). Render at exactly 1200x630: og.html for English, og.html?tr for Turkish. -->
+<!-- Social previews (og/og-en.png, og/og-tr.png). Render at exactly 1200x630: og.html for English, og.html?tr for Turkish.
+     og/github.png is the repository's social preview: og.html?github at 1280x640, uploaded by hand in its settings. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -26,6 +27,12 @@
   p { margin-top: 28px; font-size: 26px; line-height: 1.4; color: #c3d7c6; max-width: 520px; }
   svg.c { position: absolute; left: 700px; top: 150px; width: 440px; height: 380px; overflow: visible; }
   .lab { position: absolute; left: 700px; top: 546px; width: 440px; font-size: 24px; text-align: right; }
+  /* GitHub's template keeps 80 px free on every side; topic pages crop the top and bottom */
+  .github, html:has(.github) { width: 1280px; height: 640px; }
+  .github .text { left: 80px; top: 140px; width: 660px; }
+  .github h1 { font-size: 68px; text-wrap: balance; }
+  .github svg.c { left: 800px; top: 136px; width: 400px; height: 345px; }
+  .github .lab { left: 800px; top: 470px; width: 400px; }
 </style>
 </head>
 <body>
@@ -42,6 +49,7 @@
   <p class="lab" data-en="Windows pointer acceleration" data-tr="Windows işaretçi ivmesi"></p>
 <script>
   const tr = location.search.includes("tr");
+  if (location.search === "?github") document.body.className = "github";
   document.documentElement.lang = tr ? "tr" : "en";
   for (const el of document.querySelectorAll("[data-en]")) el.innerHTML = el.dataset[tr ? "tr" : "en"];
   // Windows 10 default curve, speed 10 (docs/research/windows-pointer.md)
