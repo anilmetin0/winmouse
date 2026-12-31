@@ -19,10 +19,10 @@ cask "winmouse" do
   uninstall quit: "io.github.anilmetin0.winmouse"
 
   caveats <<~EOS
-    WinMouse is not notarized. After the first launch is blocked, allow it in
-    System Settings > Privacy & Security > Open Anyway.
-    Allow Accessibility access for wheel scrolling and side buttons.
-    If those stop working after an update, remove WinMouse from the Accessibility
-    list and add /Applications/WinMouse.app again.
+    Wheel scrolling and side buttons need a permission in Privacy & Security:
+    System & App Protection Override on macOS 27.3 and later (choose Override
+    System Protections), Accessibility on macOS 26 and earlier.
+    If those stop working after updating from 0.3.3 or earlier, remove WinMouse from that list and
+    add /Applications/WinMouse.app again.
   EOS
 end

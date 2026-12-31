@@ -9,6 +9,55 @@ and the date, and it becomes the release notes on GitHub.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+WinMouse is now signed and notarized by Apple, so macOS opens it like any other app. This release
+also brings a welcome window, a much shorter import from Windows and wheel fixes in many apps.
+
+**Coming from 0.3.3 or earlier?** Give WinMouse its permission once more after this update. The
+wheel and side buttons wait for it. The welcome window shows the steps for your version of macOS.
+
+### Added
+
+- A welcome window with the permission steps, the Windows import and Start when you log in. It
+  comes back if the permission is missing.
+- The menu says when a new version is ready.
+- A dot on the menu bar icon when the permission is missing.
+
+### Changed
+
+- **Import from Windows** needs only a short code, such as `WinMouse 10-1-96-3-3-1-0-42`, that you
+  can type from the PC's screen. You see what will change first, and can import for a single mouse.
+  Scrolling direction and smooth scrolling come along too.
+- With several displays, smooth scrolling follows the refresh rate of the display you scroll on.
+- WinMouse also warns when BetterMouse, SteerMouse, Scroll Reverser or UnnaturalScrollWheels is running.
+- Updates are checked faster, and quitting no longer waits for Homebrew.
+
+### Fixed
+
+**Scrolling and zoom**
+
+- In Chrome, Edge and other Chromium browsers, one notch moves on to the next video in feeds such as
+  YouTube Shorts. It could spring back before.
+- The wheel acts on the window under the pointer, even when another app is in front.
+- Ctrl + wheel zooms the right way on Turkish Q, French and other keyboard layouts.
+- Virtual machines and remote desktops, such as Parallels, VMware, UTM and Windows App, get the
+  plain wheel, so Windows scrolls and zooms by itself.
+- Some terminals and other apps that count lines no longer scroll too far with smooth scrolling on.
+
+**Import and permission**
+
+- Import from Windows sets the screen scale too. With one screen at 125 %, the pointer was 1.25 times
+  too fast. If you imported earlier, check **Windows screen scale** in the pointer settings.
+- On macOS 27.3 and later, WinMouse notices when only **Choose Apps** was allowed, which is not enough.
+- Old permission entries are cleared after the update, so giving the permission again takes effect.
+
+**Reliability**
+
+- Closing the update window keeps the update in the menu.
+- Switching to another user hands the wheel and buttons back.
+- If the app is replaced while it runs, it restarts by itself.
+
 ## [0.3.3] - 2026-12-22
 
 ### Changed
@@ -191,7 +240,8 @@ First public release.
 - A universal build for Apple Silicon and Intel, distributed as a disk image with a SHA-256
   checksum.
 
-[Unreleased]: https://github.com/anilmetin0/winmouse/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/anilmetin0/winmouse/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/anilmetin0/winmouse/compare/v0.3.3...v1.0.0
 [0.3.3]: https://github.com/anilmetin0/winmouse/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/anilmetin0/winmouse/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/anilmetin0/winmouse/compare/v0.3.0...v0.3.1
