@@ -149,6 +149,7 @@ func importTests() {
     got = WindowsMouseSettings(parsing: "    MouseSensitivity    REG_SZ    12\n    WheelScrollLines    REG_SZ    7")
     check(got.speed == 12 && got.scrollLines == 7, "reg query output: \(got)")
     check(WindowsMouseSettings(parsing: "hello").isEmpty, "unrelated text imports nothing")
+    codeTests()
     check(PointerCurve(x: [1, 1, 2, 3], y: [1, 2, 3, 4]) == nil && PointerCurve(x: [1, 2, 3, 4], y: [1, -2, 3, 4]) == nil,
           "a curve whose X does not rise, or with a negative Y, is refused")
     check(PointerCurve(stored: PointerCurve.windows.stored) == .windows, "the stored curve reads back")
@@ -162,6 +163,49 @@ func importTests() {
         let table = appleTable(speed: speed, epp: true, systemScale: system, curve: steep, resolution: 1600)
         check(table?.count == 4 + 4 + 2 + 4 + 2 + 5 * 8, "steep curve, scale \(system): \(table?.count ?? 0) bytes")
     }
+}
+
+/// The command's code; the check numbers were computed by a separate Python script (windows-import.md §3).
+private func codeTests() {
+    let usual = "WinMouse 10-1-120-3-3-1-0-17"
+    let got = WindowsMouseSettings(parsing: usual)
+    check(got.speed == 10 && got.precision == true && got.curve == .windows && got.systemScale == 125 && got.scrollLines == 3
+          && got.scrollChars == 3 && got.smoothScrolling == true && got.reversedDirection == false && got.screenScale == nil,
+          "a usual code: \(got)")
+    // As typed, and as mail, chat, a UTF-16 file, a quoted reply and the whole PowerShell window bring it.
+    for text in ["10-1-120-3-3-1-0-17", " winmouse 10 1 120 3 3 1 0 17\r\n", "WinMouse 10–1–120—3−3‑1-0-17", "WinMouse 10-1-120-3-\n> 3-1-0-17",
+                 "\u{FEFF}WinMouse 10-1-\u{200B}120-3-3-1-0-17", usual.map { "\($0)\0" }.joined(),
+                 "PS C:\\Users\\a> \(windowsExportCommand)\r\n\(usual)\r\nPS C:\\Users\\a> "] {
+        check(WindowsMouseSettings(parsing: text) == got, "the same code from \(text.debugDescription.suffix(60))")
+    }
+    // Wrong digit, swapped numbers, cut short, cut long, speed out of range with a right check number, the command itself.
+    for text in ["11-1-120-3-3-1-0-17", "1-10-120-3-3-1-0-17", "10-1-120-3-3-1-0", "10-1-120-3-3-1-0-1", "10-1-120-3-3-1-0-17-5",
+                 "21-1-120-3-3-1-0-28", "99999999999999999999-1-120-3-3-1-0-17", windowsExportCommand] {
+        check(WindowsMouseSettings(parsing: text).isEmpty, "refuse \(text.prefix(40))")
+    }
+    let page = WindowsMouseSettings(parsing: "14-0-144-0-5-0-1-90")
+    check(page.precision == false && page.systemScale == 150 && page.scrollLines == nil && page.scrollChars == 5
+          && page.smoothScrolling == false && page.reversedDirection == true, "one screen at a time leaves the lines alone: \(page)")
+    let curve = WindowsMouseSettings(parsing: "WinMouse 10-1-120-3-3-1-0-28181-81920-252969-2621440-57344-114688-172032-229376-70").curve
+    check(curve == PointerCurve(x: PointerCurve.windows.x, y: [0.875, 1.75, 2.625, 3.5]), "a code with a curve: \(String(describing: curve))")
+
+    // One line under 5 KiB, or Windows Terminal warns about the paste; the default curve is the registry's.
+    check(!windowsExportCommand.contains("\n") && windowsExportCommand.utf8.count < 5 * 1024, "the command pastes without a warning")
+    check(windowsExportCommand.contains("-ne '28181 81920 252969 2621440 70141 271360 1244160 29081600'"), "the command knows the default curve")
+    check((try? String(contentsOfFile: "README.md", encoding: .utf8))?.contains("   \(windowsExportCommand)\n") == true,
+          "README.md shows the app's command")
+
+    let suite = "io.github.anilmetin0.winmouse.selftest.import.\(getpid())"
+    guard let defaults = UserDefaults(suiteName: suite) else { return check(false, "test defaults") }
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set(7, forKey: Settings.Key.scrollLines)
+    var chosen = page
+    chosen.screenScale = 125
+    chosen.save(prefix: mousePrefix("1-2"), to: defaults)
+    let own = PointerProfile.load(prefix: mousePrefix("1-2"), from: defaults), saved = Settings.load(from: defaults)
+    check(own == PointerProfile(speed: 14, precision: false, systemScale: 150, screenScale: 125) && saved.pointer == PointerProfile(),
+          "one mouse's import leaves the others alone: \(own)")
+    check(saved.scrollLines == 7 && saved.scrollChars == 5 && saved.naturalDirection, "the wheel is shared, and missing values stay")
 }
 
 /// Per-mouse pointer settings are kept under their own keys and come back after a restart.

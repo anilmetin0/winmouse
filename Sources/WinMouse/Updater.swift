@@ -102,8 +102,14 @@ final class Updater: ObservableObject {
 
     func cancel() {
         guard !installing else { return }
-        phase = task == nil ? .current : .cancelling
-        task?.cancel()
+        if let task {
+            phase = .cancelling
+            task.cancel()
+        } else if case .available = phase {
+            // Closing the window keeps "Update to WinMouse X" in the menu.
+        } else {
+            phase = .current
+        }
         discardPrepared()
     }
 
@@ -250,9 +256,9 @@ struct UpdateView: View {
                 Text("Installed version: \(Updater.currentVersion)").foregroundStyle(.secondary)
                 Link("Release Notes", destination: release.releaseNotes)
                 if updater.usesHomebrew {
-                    Text("Homebrew will update this copy and restart WinMouse. macOS may ask for its permission again.")
+                    Text("Homebrew will update this copy and restart WinMouse. You may have to give WinMouse its permission again.")
                 } else {
-                    Text("WinMouse will download the update, verify it, and restart. macOS may ask for its permission again.")
+                    Text("WinMouse will download the update, verify it, and restart. You may have to give WinMouse its permission again.")
                 }
                 HStack {
                     Button("Later", action: close)

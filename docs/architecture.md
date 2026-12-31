@@ -19,12 +19,13 @@ not been validated with a physical mouse yet.
 `MouseTap.swift` creates one CoreGraphics event tap for scroll-wheel events and other-button
 presses and releases, on its own thread. For the wheel it leaves continuous events, events with
 phases, synthetic events without a sender, game-category apps, and Command/Option gestures alone.
-Control + wheel becomes Command-= or Command-- per notch unless macOS Zoom uses that gesture. The
-remaining discrete notches become configured distances, animated with `ScrollAnimation.swift` and
-posted as pixel scroll events. Supported browsers get Begin/Changed/End scroll phases for one
-animation; native apps retain phase-free output. No momentum or companion gesture events are
+Control + wheel becomes Command-= or Command-- per notch unless macOS Zoom uses that gesture. Virtual
+machines and remote desktops are left alone like games. The remaining discrete notches become configured distances, animated with `ScrollAnimation.swift` and
+posted as pixel scroll events. Chromium browsers get one exact notch instead and animate it
+themselves. Safari and Firefox get Begin/Changed/End scroll phases for one animation; native apps retain phase-free output. No momentum or companion gesture events are
 generated. Output enters the session event stream at the original notch's saved position, so
-WindowServer annotates its receiving window. The saved target PID identifies the browser and
+WindowServer annotates its receiving window. The window under the pointer comes from `windowUnder` (a
+private WindowServer lookup, because the events carry none at the HID tap); it identifies the browser and
 detects target changes; generated pixel events are not posted directly to a process.
 App switches, setting changes and native scrolling cancel a pending wheel tail.
 `WheelEvents.swift` holds the event-field helpers and tested scroll-sequence builder.
@@ -45,7 +46,8 @@ vectors in `Sources/SelfTest` and the evidence in `docs/research`.
 - User settings live in the app's own `UserDefaults` domain. WinMouse does not write global defaults.
 - Pointer changes are stored per HID service. The original table and algorithm are held in the
   service marker to recover values after a crash.
-- Scrolling and the side buttons need Accessibility permission because WinMouse intercepts wheel
+- Scrolling and the side buttons need Accessibility permission (the full System & App Protection
+  Override from macOS 27.3, see [`macos-permissions.md`](research/macos-permissions.md)) because WinMouse intercepts wheel
   and button events and posts scroll and key events.
   Pointer-table writes do not use that permission path.
 - Open-at-login uses `SMAppService.mainApp` and is opt-in in Settings.

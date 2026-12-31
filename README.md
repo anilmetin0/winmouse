@@ -19,31 +19,39 @@ with external mice. Your trackpad keeps its usual settings.
 
 </div>
 
-<img src="docs/assets/en-general.webp" width="47%" alt="General settings and Windows import">
-<img src="docs/assets/en-pointer.webp" width="47%" alt="Pointer speed, precision and display scale">
-
-<details>
-<summary>Wheel and button settings</summary>
-
-<img src="docs/assets/en-wheel.webp" width="47%" alt="Wheel scrolling and zoom">
-<img src="docs/assets/en-buttons.webp" width="47%" alt="Back and forward buttons">
-
-</details>
+<p align="center">
+  <img src="docs/assets/en-pointer.webp" width="49%" alt="Pointer settings: speed 1 to 20, Enhance pointer precision and Windows display scale">
+  <img src="docs/assets/en-wheel.webp" width="49%" alt="Wheel settings: lines per notch, smooth scrolling, direction and Control + wheel zoom">
+</p>
 
 Official builds come only from this repository and [anilmetin0.github.io/winmouse](https://anilmetin0.github.io/winmouse/).
 
 ## Features
 
 - **Pointer speed.** Choose a speed from 1 to 20 (default 10). Turn off **Enhance pointer precision** for constant sensitivity. Save different settings for each mouse model.
-- **Scrolling.** Each notch scrolls three lines by default. Hold Shift to scroll sideways or Ctrl to zoom. You can change the direction and turn off smooth scrolling.
+- **Scrolling.** Each notch scrolls three lines by default. Hold Shift to scroll sideways or Ctrl to zoom. You can change the direction and turn off smooth scrolling. Virtual machines, remote desktops and games keep the plain wheel.
 - **Side buttons.** Go back and forward in browsers, Finder and supported editors.
+- **Light.** A 1.5 MB download that costs nothing while the mouse is still.
 - **Restore settings.** Pause or quit WinMouse to restore the original mouse settings.
 
 ### Import from Windows
 
-Open **Settings > General > Import from Windows**. Run the displayed PowerShell command
-on your Windows PC and paste its output into WinMouse. This imports pointer speed,
-the acceleration curve, display scaling and wheel settings.
+1. On your Windows PC, open PowerShell from the Start menu, paste this command and press Enter.
+   It reads your mouse and display settings, changes nothing and sends nothing.
+
+   ```powershell
+   $m = Get-ItemProperty 'HKCU:\Control Panel\Mouse'; $d = Get-ItemProperty 'HKCU:\Control Panel\Desktop'; $w = Get-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics' -ErrorAction SilentlyContinue; $n = @($m.MouseSensitivity, $m.MouseSpeed, $w.AppliedDPI, $d.WheelScrollLines, $d.WheelScrollChars, (($d.UserPreferencesMask[4] -band 2) / 2), $m.ReverseMouseWheelDirection); $c = @($m.SmoothMouseXCurve, $m.SmoothMouseYCurve | ForEach-Object { $b = $_; 8, 16, 24, 32 | ForEach-Object { $b[$_] + 256 * $b[$_ + 1] + 65536 * $b[$_ + 2] + 16777216 * $b[$_ + 3] } }); if ("$c" -ne '28181 81920 252969 2621440 70141 271360 1244160 29081600') { $n += $c }; $i = 0; $s = 0; $t = ($n | ForEach-Object { $v = [long]$_; if ($v -lt 0) { $v = 0 }; $i++; $s += $i * $v; $v }) -join '-'; $r = "WinMouse $t-$($s % 97)"; $r; $r | Set-Clipboard
+   ```
+
+2. On your Mac, open **Settings > General > Import from Windows** and type or paste the code it
+   shows, for example `WinMouse 10-1-96-3-3-1-0-42`.
+
+WinMouse shows what will change before it imports pointer speed, the acceleration curve, display
+scaling, lines per notch, scrolling direction and smooth scrolling.
+
+<p align="center">
+  <img src="docs/assets/en-import.webp" width="60%" alt="The import window with a code typed in and the old and new values side by side">
+</p>
 
 ## Install
 
@@ -67,20 +75,29 @@ Open it and drag **WinMouse** to **Applications**.
 
 ### First launch
 
-WinMouse isn’t notarized by Apple. If macOS blocks it, go to **System Settings > Privacy & Security > Open Anyway**.
+WinMouse is signed and notarized by Apple. A welcome window shows how to turn on the wheel and side buttons.
 
-For scrolling and side buttons, allow WinMouse in **Accessibility** under **Privacy & Security**
-(**System & App Protection Override** on macOS 27.3 and later). Pointer speed and acceleration
-work without this permission. Use the mouse icon in the menu bar to open settings or pause WinMouse.
+<p align="center">
+  <img src="docs/assets/en-welcome.webp" width="55%" alt="The welcome window with the permission steps, the Windows import and Start when you log in">
+</p>
+
+Scrolling and side buttons need a permission under **System Settings > Privacy & Security**:
+
+- **macOS 27.3 and later:** in **System & App Protection Override**, click **+**, choose WinMouse,
+  then **Override System Protections** and confirm. **Choose Apps** is not enough.
+- **macOS 27.0 to 27.2:** turn WinMouse on in **Device Control and Data Access**.
+- **macOS 14 to 26:** turn WinMouse on in **Accessibility**.
+
+Pointer speed and acceleration work without this permission. Use the mouse icon in the menu bar to open settings or pause WinMouse.
 
 ### Updates
 
-Use **Check for Updates…** in the menu or manage automatic updates in **Settings > Updates**.
+Use **Check for Updates…** in the menu or manage automatic updates in **Settings > General**.
 Homebrew installations use Homebrew. To update manually, run `brew update` and
 `brew upgrade --cask winmouse`.
 
-If the wheel or side buttons stop working after an update, remove WinMouse from the permission
-list and add `/Applications/WinMouse.app` again.
+Coming from 0.3.3 or earlier, give WinMouse its permission once more, because its signature changes:
+remove it from the permission list and add `/Applications/WinMouse.app` again.
 
 ### Build from source
 
@@ -103,7 +120,7 @@ when you pause or quit. Reconnecting the mouse also resets the curve.
 WinMouse contacts GitHub for updates. You can turn off automatic checks in Settings.
 It collects no usage data.
 
-**Can I run it next to LinearMouse, Mac Mouse Fix or Mos?**
+**Can I run it next to LinearMouse, Mac Mouse Fix, Mos or BetterMouse?**
 Quit them first. They change the same mouse settings and wheel events, and the two apps undo each
 other. WinMouse warns you in its settings when one of them is running.
 
@@ -117,6 +134,13 @@ supported apps, and the result can depend on your keyboard layout.
 The pointer curve uses a private macOS interface, so a future macOS could change it. If the
 pointer ever feels wrong, quit WinMouse and reconnect the mouse; that restores macOS's own curve.
 
+**Why does macOS 27.3 show an indicator in the menu bar?**
+macOS shows it while an app uses System & App Protection Override. You can make it smaller with the
+ⓘ next to WinMouse in that list.
+
+**Can I get middle-click autoscroll?**
+WinMouse does not add it. In Firefox, turn on **Use autoscrolling** in Settings.
+
 **How closely does it match Windows?**
 
 WinMouse uses Windows’ pointer curve and Chromium’s scrolling behaviour. Diagonal movement
@@ -126,7 +150,7 @@ See the [measurements and limitations](docs/research).
 **How do I uninstall it?**
 Quit WinMouse from its menu, run `brew uninstall --cask winmouse` if Homebrew installed it,
 or move it from Applications to the Trash. Remove it from the
-Accessibility (or System & App Protection Override) list in System Settings.
+permission list in System Settings (see [First launch](#first-launch)).
 
 ## Türkçe
 
@@ -134,18 +158,22 @@ WinMouse, Windows’taki fare ayarlarınızı Mac’e taşır. Her fare modeli i
 seçebilir, kaydırmayı ayarlayabilir ve yan düğmelerle geri veya ileri gidebilirsiniz.
 İzleme dörtgeninizin ayarları değişmez.
 
-**Ayarlar > Genel > Windows’tan Aktar** bölümündeki PowerShell komutunu Windows
-bilgisayarınızda çalıştırın. Çıktıyı WinMouse’a yapıştırarak fare hızını, ivme eğrisini,
-ekran ölçeğini ve tekerlek ayarlarını aktarın.
+Windows bilgisayarınızda PowerShell’i açıp [yukarıdaki komutu](#import-from-windows) çalıştırın.
+Gösterdiği kısa kodu Mac’inizde **Ayarlar > Genel > Windows’tan Aktar** bölümüne yazın. Fare hızı,
+ivme eğrisi, ekran ölçeği, kaydırma yönü ve diğer tekerlek ayarları aktarılır.
 
-<img src="docs/assets/tr-general.webp" width="47%" alt="Genel ayarlar ve Windows’tan aktarım">
-<img src="docs/assets/tr-pointer.webp" width="47%" alt="İşaretçi hızı, hassasiyet ve ekran ölçeği">
+<p align="center">
+  <img src="docs/assets/tr-pointer.webp" width="49%" alt="İşaretçi ayarları: 1 ile 20 arası hız, işaretçi hassasiyeti ve Windows ekran ölçeği">
+  <img src="docs/assets/tr-import.webp" width="49%" alt="Windows’tan Aktar penceresi: yazılan kod, eski ve yeni değerler">
+</p>
 
 <details>
-<summary>Tekerlek ve düğme ayarları</summary>
+<summary>Tekerlek ayarları ve ilk açılış</summary>
 
-<img src="docs/assets/tr-wheel.webp" width="47%" alt="Tekerlek kaydırma ve yakınlaştırma">
-<img src="docs/assets/tr-buttons.webp" width="47%" alt="Geri ve ileri düğmeleri">
+<p align="center">
+  <img src="docs/assets/tr-wheel.webp" width="49%" alt="Tekerlek ayarları: satır sayısı, yumuşak kaydırma, yön ve yakınlaştırma">
+  <img src="docs/assets/tr-welcome.webp" width="49%" alt="İzin adımlarını gösteren ilk açılış penceresi">
+</p>
 
 </details>
 
@@ -155,12 +183,18 @@ Apple çipli veya Intel işlemcili Mac’lerde macOS 14 ve üzeri gerekir.
 [DMG dosyasını indirin](https://github.com/anilmetin0/winmouse/releases/latest) ve WinMouse’u
 Uygulamalar’a sürükleyin. Dilerseniz [Homebrew komutlarını](#homebrew) kullanın.
 
-Apple’ın noter onayı olmadığı için macOS ilk açılışı engellerse **Sistem Ayarları > Gizlilik ve
-Güvenlik > Yine de Aç** seçeneğini kullanın. Tekerlek ve yan düğmeler için **Erişilebilirlik**
-iznini açın. macOS 27.3 ve sonrasında bu izin **Sistem ve Uygulama Korumasını Geçersiz Kılma**
-bölümündedir.
+WinMouse, Apple tarafından onaylanmıştır. İlk açılışta gelen pencere, tekerlek ve yan düğmeleri nasıl
+açacağınızı gösterir.
 
-Güncellemeleri **Ayarlar > Güncellemeler** bölümünden yönetebilirsiniz.
+Tekerlek ve yan düğmeler için **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde izin verin:
+
+- **macOS 27.3 ve sonrası:** **Sistem ve Uygulama Korumasını Geçersiz Kılma** bölümünde **+**
+  düğmesine tıklayın, WinMouse’u ve ardından **Sistem Korumalarını Geçersiz Kıl**’ı seçip onaylayın.
+  **Uygulama Seç** yeterli değildir.
+- **macOS 27.0–27.2:** **Aygıt Denetimi ve Veri Erişimi** bölümünde WinMouse’u açın.
+- **macOS 14–26:** **Erişilebilirlik** bölümünde WinMouse’u açın.
+
+Güncellemeleri **Ayarlar > Genel** bölümünden yönetebilirsiniz.
 [Kurulum ve sık sorulan sorular](https://anilmetin0.github.io/winmouse/tr/#download)
 
 ## Contributing

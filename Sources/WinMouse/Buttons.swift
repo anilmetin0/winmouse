@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional terms under GPLv3 section 7: see NOTICE.
 
-import CoreGraphics
-import Foundation
+import AppKit
 
 // Side buttons and Control + wheel as on Windows (docs/research/windows-buttons.md). Windows turns
 // the side buttons into Back and Forward for every window; on macOS only some apps read them, so
@@ -56,10 +55,51 @@ func navigationKeys(_ button: SideButton, app bundleID: String?) -> KeyStroke? {
     return KeyStroke(code: button == .back ? leftBracket : rightBracket, flags: .maskCommand)
 }
 
-/// Command-= or Command--, the zoom shortcuts of macOS apps, for one Control + wheel notch
-/// (windows-buttons.md §2, §4).
-func zoom(in zoomIn: Bool) -> KeyStroke {
-    KeyStroke(code: zoomIn ? equal : minus, flags: .maskCommand)
+/// The zoom shortcuts of macOS apps, for one Control + wheel notch (windows-buttons.md §2, §4):
+/// Command-= and Command-- on a US keyboard.
+struct ZoomKeys: Equatable, Sendable {
+    var zoomIn = KeyStroke(code: equal, flags: .maskCommand)
+    var zoomOut = KeyStroke(code: minus, flags: .maskCommand)
+
+    /// The keys AppKit menus take for these shortcuts on the current keyboard layout. On Turkish Q
+    /// the US position of = is Command-- (windows-buttons.md §4.1). Where = is in its US place it
+    /// stays Command-=, because Command-Shift-= is another command in Final Cut Pro (LinearMouse #1581).
+    @MainActor static func forCurrentLayout() -> ZoomKeys {
+        var keys = ZoomKeys()
+        if keyEvent(keys.zoomIn)?.charactersIgnoringModifiers != "=", let plus = menuKey("+") ?? menuKey("=") { keys.zoomIn = plus }
+        if let dash = menuKey("-") { keys.zoomOut = dash }
+        return keys
+    }
+}
+
+private func keyEvent(_ keys: KeyStroke) -> NSEvent? {
+    let event = CGEvent(keyboardEventSource: nil, virtualKey: keys.code, keyDown: true)
+    event?.flags = keys.flags
+    return event.flatMap { NSEvent(cgEvent: $0) }
+}
+
+/// Asks a menu that is never shown which key presses its Command shortcut `character`: the approach
+/// of LinearMouse (MIT, PR #1406). Typing keys only, 0x00...0x32; the keypad comes after them.
+@MainActor private func menuKey(_ character: String) -> KeyStroke? {
+    // The menu asks whether the matching item is enabled before it runs it. "No" keeps the menu bar
+    // from flashing, which took 50 ms per match.
+    final class Target: NSObject, NSMenuItemValidation {
+        var hit = false
+        @objc func press() {}
+        func validateMenuItem(_ item: NSMenuItem) -> Bool { hit = true; return false }
+    }
+    let target = Target(), menu = NSMenu()
+    let item = NSMenuItem(title: "", action: #selector(Target.press), keyEquivalent: character)
+    item.target = target
+    menu.addItem(item)
+    for flags in [CGEventFlags.maskCommand, [.maskCommand, .maskShift]] {
+        for code in CGKeyCode(0)...0x32 {
+            let keys = KeyStroke(code: code, flags: flags)
+            if let event = keyEvent(keys) { _ = menu.performKeyEquivalent(with: event) }
+            if target.hit { return keys }
+        }
+    }
+    return nil
 }
 
 /// Whether macOS's own Zoom is set to zoom the screen with Control + wheel, which then comes first

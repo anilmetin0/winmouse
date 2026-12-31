@@ -30,10 +30,27 @@ enum SettingsPage: CaseIterable {
     }
 }
 
+/// The macOS settings layout: one toolbar tab per page, the window as tall as the page.
+@MainActor func settingsTabs(state: AppState, openPermissionSetup: @escaping () -> Void, openUpdates: @escaping () -> Void) -> NSTabViewController {
+    let tabs = NSTabViewController()
+    tabs.tabStyle = .toolbar
+    for page in SettingsPage.allCases {
+        let controller = NSHostingController(rootView: SettingsView(page: page, state: state, openPermissionSetup: openPermissionSetup,
+                                                                    openUpdates: openUpdates))
+        controller.sizingOptions = .preferredContentSize
+        controller.title = page.title  // the window shows the page's name, as System Settings does
+        let item = NSTabViewItem(viewController: controller)
+        item.label = page.title
+        item.image = NSImage(systemSymbolName: page.symbol, accessibilityDescription: nil)
+        tabs.addTabViewItem(item)
+    }
+    return tabs
+}
+
 struct SettingsView: View {
     let page: SettingsPage
     @ObservedObject var state: AppState
-    let openAccessibilitySettings: () -> Void
+    let openPermissionSetup: () -> Void
     let openUpdates: () -> Void
 
     // Defaults match Settings.swift, which registers the same defaults at launch.
@@ -47,7 +64,6 @@ struct SettingsView: View {
     @AppStorage(Settings.Key.sideButtons) private var sideButtons = true
     @AppStorage(Settings.Key.controlZoom) private var controlZoom = true
     @AppStorage(Settings.Key.automaticUpdates) private var automaticUpdates = true
-    @State private var openAtLogin = Self.loginItemIsOn
     @State private var importing = false
     @State private var selectedMouse = ""     // "" edits the settings for all mice
     @State private var profilesChanged = false
@@ -71,9 +87,9 @@ struct SettingsView: View {
             if enabled && state.needsAccessibility && page != .pointer {
                 Section {
                     LabeledContent {
-                        Button("Open System Settings…", action: openAccessibilitySettings)
+                        Button("Grant Permission…", action: openPermissionSetup)
                     } label: {
-                        Label(String(localized: "The wheel and the side buttons need permission in System Settings > \(permissionSection)."), systemImage: "exclamationmark.triangle.fill")
+                        Label("The wheel and the side buttons need permission.", systemImage: "exclamationmark.triangle.fill")
                             .symbolRenderingMode(.multicolor)
                     }
                 }
@@ -96,8 +112,7 @@ struct SettingsView: View {
     @ViewBuilder private var general: some View {
         Section {
             Toggle("WinMouse", isOn: $enabled)
-            Toggle("Start when you log in", isOn: $openAtLogin)
-                .onChange(of: openAtLogin) { _, on in setOpenAtLogin(on) }
+            LoginToggle()
         } footer: {
             Text("Off puts the mouse back to macOS behaviour.").foregroundStyle(.secondary)
         }
@@ -105,7 +120,7 @@ struct SettingsView: View {
             LabeledContent {
                 Button("Import from Windows…") { importing = true }
             } label: {
-                Text("Bring your pointer speed, precision curve and wheel settings over from a Windows PC.")
+                Text("Bring over your pointer speed, curve and wheel settings from a Windows PC.")
             }
         }
         Section("Updates") {
@@ -220,6 +235,15 @@ struct SettingsView: View {
         state.mice.isEmpty
             ? String(localized: "No external mouse connected.")
             : String(localized: "Applies to \(ListFormatter.localizedString(byJoining: state.mice.map(\.name))).")
+    }
+}
+
+struct LoginToggle: View {
+    @State private var openAtLogin = Self.loginItemIsOn
+
+    var body: some View {
+        Toggle("Start when you log in", isOn: $openAtLogin)
+            .onChange(of: openAtLogin) { _, on in setOpenAtLogin(on) }
     }
 
     /// Waiting for approval in System Settings counts as on, or the switch would flip back and
@@ -382,74 +406,5 @@ private struct CurveSection: View {
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
             .frame(width: 110)
-    }
-}
-
-/// Shows the PowerShell command, then reads what it printed.
-private struct WindowsImportView: View {
-    let close: () -> Void
-    @State private var text = ""
-    @State private var copied = false
-
-    var body: some View {
-        let found = WindowsMouseSettings(parsing: text)
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Import from Windows").font(.title2.bold())
-            Text("1. On the Windows PC, open PowerShell, paste this command and press Enter. It prints your mouse settings and copies them.")
-                .fixedSize(horizontal: false, vertical: true)  // wraps; a sheet's Text truncates otherwise
-            ScrollView(.horizontal) {
-                Text(windowsExportCommand).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
-                    .padding(8)
-            }
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
-            Button(copied ? "Copied" : "Copy Command") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(windowsExportCommand, forType: .string)
-                copied = true
-            }
-            Text("2. Bring what it printed to this Mac and paste it here.")
-                .fixedSize(horizontal: false, vertical: true)  // wraps; a sheet's Text truncates otherwise
-            TextEditor(text: $text)
-                .font(.system(.body, design: .monospaced))
-                .frame(height: 140)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
-            if !text.isEmpty {
-                Text(found.isEmpty ? String(localized: "No Windows mouse settings found in this text.") : summary(found))
-                    .foregroundStyle(found.isEmpty ? .red : .secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                Spacer()
-                Button("Cancel", action: close).keyboardShortcut(.cancelAction)
-                Button("Import") { apply(found); close() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(found.isEmpty)
-            }
-        }
-        .padding(24)
-        .frame(width: 520)
-    }
-
-    private func summary(_ found: WindowsMouseSettings) -> String {
-        var parts: [String] = []
-        if let speed = found.speed { parts.append(String(localized: "pointer speed \(speed)")) }
-        if let precision = found.precision {
-            parts.append(precision ? String(localized: "precision on") : String(localized: "precision off"))
-        }
-        if let curve = found.curve { parts.append(curve == .windows ? String(localized: "default curve") : String(localized: "custom curve")) }
-        if let scale = found.systemScale { parts.append(String(localized: "system scale \(scale) %")) }
-        if let lines = found.scrollLines { parts.append(String(localized: "\(lines) lines")) }
-        if let chars = found.scrollChars { parts.append(String(localized: "\(chars) characters")) }
-        return String(localized: "Found: \(ListFormatter.localizedString(byJoining: parts)).")
-    }
-
-    private func apply(_ found: WindowsMouseSettings) {
-        let defaults = UserDefaults.standard
-        if let speed = found.speed { defaults.set(speed, forKey: Settings.Key.pointerSpeed) }
-        if let precision = found.precision { defaults.set(precision, forKey: Settings.Key.enhancePointerPrecision) }
-        if let curve = found.curve { defaults.set(curve.stored, forKey: Settings.Key.pointerCurve) }
-        if let scale = found.systemScale { defaults.set(scale, forKey: Settings.Key.windowsScale) }
-        if let lines = found.scrollLines { defaults.set(lines, forKey: Settings.Key.scrollLines) }
-        if let chars = found.scrollChars { defaults.set(chars, forKey: Settings.Key.scrollChars) }
     }
 }

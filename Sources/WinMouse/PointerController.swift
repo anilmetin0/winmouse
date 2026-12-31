@@ -20,7 +20,7 @@ final class PointerController {
     var onMiceChange: (@MainActor () -> Void)?
 
     private var settings = Settings(enabled: false)  // until the first `apply`
-    private var sessionActive = true                 // false while another user has the screen
+    private var sessionActive = isOnConsole()        // false while another user has the screen
     private var driven: [UInt64: (originals: Originals, mouse: ConnectedMouse)] = [:]  // by registry ID
     private var series = 0                           // the latest burst of passes; older ones stop
 
@@ -287,7 +287,7 @@ private func set(_ service: IOHIDServiceClient, _ key: String, _ value: CFTypeRe
     case typeKey: CFStringGetTypeID()
     case tableKey: CFDataGetTypeID()
     case backupKey: CFDictionaryGetTypeID()
-    default: CFNumberGetTypeID()  // the algorithm and our index
+    default: CFNumberGetTypeID()  // the algorithm, the rate, the multiplier and our index
     }
     return CFGetTypeID(value) == expected && IOHIDServiceClientSetProperty(service, key as CFString, value)
 }

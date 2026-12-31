@@ -35,7 +35,7 @@ points through the fixed route on macOS 27.2. It does not replace a physical reb
 
 Before testing, quit LinearMouse, Mac Mouse Fix, Mos, and any other utility that changes mouse HID
 properties or wheel events. Connect an external mouse and record the trackpad behavior/settings for
-comparison. Launch `build/WinMouse.app` and grant Accessibility access when macOS asks.
+comparison. Launch `build/WinMouse.app` and follow the welcome window to give the permission.
 
 Check the active HID type:
 

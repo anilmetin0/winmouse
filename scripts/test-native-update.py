@@ -54,7 +54,7 @@ func fixtureRecord(_ event:String) {
  func restoreAll() { fixtureRecord("restore") }
 }
 @MainActor final class MouseTap {
- var onPermissionLost:(@MainActor ()->Void)?; var onInputIdle:(@MainActor ()->Void)?
+ var onPermissionLost:(@MainActor ()->Void)?; var onInputIdle:(@MainActor ()->Void)?; var onReplaced:(@MainActor ()->Void)?
  var canRestartForUpdate = true
  func apply(_ settings:Settings)->Bool { true }
  func stop() { fixtureRecord("stop") }

@@ -18,6 +18,7 @@ import QuartzCore
 final class MouseTap: NSObject, @unchecked Sendable {
     var onPermissionLost: (@MainActor () -> Void)?
     var onInputIdle: (@MainActor () -> Void)?
+    var onReplaced: (@MainActor () -> Void)?
     private let updateLock = NSLock()
     private var updateIdle = true
 
@@ -43,20 +44,25 @@ final class MouseTap: NSObject, @unchecked Sendable {
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
     private var health: Timer?
-    private var link: CADisplayLink?
+    private var links: [ScreenLink] = []  // one per screen, all paused but `link`
+    private var link: CADisplayLink?      // the screen the latest animation started on
     private var settings = Settings()
     private var front = FrontApp(nil)
+    private var overPID: pid_t?    // whose window the last notch was over
+    private var overApp: String?   // its bundle ID; the active app's when the window is unknown
     private var vertical = WheelAxis(), horizontal = WheelAxis()
     private var flags: CGEventFlags = []  // modifiers of the latest notch, for the frames it drives
     private var lastFrame = 0.0           // resume time until the first frame, then targetTimestamp
     private var sequence = WheelSequence()
     private var scrollLocation = CGPoint.zero
     private var scrollPID: pid_t?
-    private var scrollWindow: Int64 = 0
+    private var scrollWindow: UInt32?
     private var groupedScroll = false
     private var held: [Int64: (keys: KeyStroke, pid: pid_t?)] = [:]
+    private var zoomKeys = ZoomKeys()
     private var zoomTaken = false         // macOS zoom already uses Control + wheel
     private var failedChecks = 0          // permission checks failed in a row
+    private let executable = executableID()
     /// One source for every shortcut we post, so the events carry the HID state and keyboard type
     /// Wine and CrossOver track keys by, without a new source per event (LinearMouse #1370, #1505).
     private let keySource = CGEventSource(stateID: .hidSystemState)
@@ -77,10 +83,17 @@ final class MouseTap: NSObject, @unchecked Sendable {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [self] _ in
             replaceLink()
         }
+        // Posted when the keyboard layout changes (kTISNotifySelectedKeyboardInputSourceChanged).
+        _ = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.Carbon.TISNotifySelectedKeyboardInputSourceChanged"), object: nil, queue: .main) { [self] _ in
+            guard loop != nil else { return }
+            let keys = MainActor.assumeIsolated { ZoomKeys.forCurrentLayout() }
+            onEngine { self.zoomKeys = keys }
+        }
     }
 
     /// Main thread. Starts, updates or stops the tap; false when it is wanted but can't run.
-    @discardableResult func apply(_ settings: Settings) -> Bool {
+    @MainActor @discardableResult func apply(_ settings: Settings) -> Bool {
         guard settings.needsTap else {
             stop()
             return false
@@ -104,9 +117,10 @@ final class MouseTap: NSObject, @unchecked Sendable {
         self.ended = nil
     }
 
-    private func start(_ settings: Settings) -> Bool {
+    @MainActor private func start(_ settings: Settings) -> Bool {
         let mask = [CGEventType.scrollWheel, .otherMouseDown, .otherMouseUp]
             .reduce(CGEventMask(0)) { $0 | CGEventMask(1) << $1.rawValue }
+        zoomKeys = .forCurrentLayout()  // takes a few ms, and from tapCreate on the wheel waits for us
         guard let tap = CGEvent.tapCreate(
             tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: mask,
@@ -115,6 +129,10 @@ final class MouseTap: NSObject, @unchecked Sendable {
             },
             userInfo: Unmanaged.passUnretained(self).toOpaque())
         else { return false }
+        guard !isLimitedToChosenApps() else {
+            CFMachPortInvalidate(tap)
+            return false
+        }
         self.tap = tap
         failedChecks = 0
         self.settings = settings
@@ -142,6 +160,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
         source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
         let health = Timer(timeInterval: 5, repeats: true) { _ in autoreleasepool { self.checkHealth() } }
+        health.tolerance = 1  // lets macOS join this wake-up with others
         RunLoop.current.add(health, forMode: .common)
         self.health = health
         loop = CFRunLoopGetCurrent()  // main reads it once `started` fires
@@ -163,6 +182,16 @@ final class MouseTap: NSObject, @unchecked Sendable {
     /// from WindowServer doesn't switch the wheel off (Mos #1100).
     private func checkHealth() {
         guard let tap else { return }
+        // macOS can refuse everything the tap returns once another build is in the app's place, which
+        // blocks all input for minutes (Scroll Reverser #220). A missing file is only an app that moved.
+        if let now = executableID(), now != executable {
+            shutDown()
+            DispatchQueue.main.async {
+                self.stop()
+                self.onReplaced?()
+            }
+            return
+        }
         failedChecks = canFilterInput() ? 0 : failedChecks + 1
         if failedChecks >= 2 {
             failedChecks = 0
@@ -188,37 +217,49 @@ final class MouseTap: NSObject, @unchecked Sendable {
             CFMachPortInvalidate(tap)
         }
         if let source { CFRunLoopRemoveSource(CFRunLoopGetCurrent(), source, .commonModes) }
-        link?.invalidate()
+        for screen in links { screen.link.invalidate() }
         health?.invalidate()
         tap = nil
         source = nil
+        links = []
         link = nil
         health = nil
         CFRunLoopStop(CFRunLoopGetCurrent())
     }
 
-    /// Main thread: a new display link from AppKit, which the engine thread adds to its own run loop.
-    /// Replaced after screen changes and wake, when the old one can be tied to a display that is gone
-    /// or to a stale refresh rate (Mos #958, existing-apps.md §3.2).
+    /// Main thread: new display links from AppKit, which the engine thread adds to its own run loop.
+    /// One per screen, so a 60 Hz monitor next to a 120 Hz MacBook gets its own pace. Replaced after
+    /// screen changes and wake, when the old ones can be tied to a display that is gone or to a stale
+    /// refresh rate (Mos #958, existing-apps.md §3.2).
     private func replaceLink() {
         guard loop != nil else { return }
-        // ponytail: one screen paces every frame; per-screen links if mixed refresh rates stutter.
-        let link = NSScreen.main?.displayLink(target: self, selector: #selector(frame))
-        onEngine { self.use(link) }
+        let links = NSScreen.screens.compactMap { screen -> ScreenLink? in
+            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return nil }
+            return ScreenLink(bounds: CGDisplayBounds(id), link: screen.displayLink(target: self, selector: #selector(frame)))
+        }
+        onEngine { self.use(links) }
     }
 
     /// Engine thread.
-    private func use(_ newLink: CADisplayLink?) {
-        link?.invalidate()
-        link = newLink
+    private func use(_ newLinks: [ScreenLink]) {
+        for screen in links { screen.link.invalidate() }
+        links = newLinks
+        link = screenLink(at: scrollLocation)
         lastFrame = max(lastFrame, CACurrentMediaTime())
-        let finished = newLink == nil || idle(at: lastFrame)
+        let finished = link == nil || idle(at: lastFrame)
         if finished {
             post(at: .infinity)  // no remaining frame to deliver the tail
             setUpdateIdle(held.isEmpty)
         }
-        newLink?.isPaused = finished
-        newLink?.add(to: .current, forMode: .common)
+        for screen in links {
+            screen.link.isPaused = finished || screen.link !== link
+            screen.link.add(to: .current, forMode: .common)
+        }
+    }
+
+    /// Engine thread: the link of the screen at a global point, or the first one between screens.
+    private func screenLink(at point: CGPoint) -> CADisplayLink? {
+        (links.first { $0.bounds.contains(point) } ?? links.first)?.link
     }
 
     /// Engine thread, inside the tap: stays short, because macOS disables a tap that answers slowly.
@@ -260,18 +301,29 @@ final class MouseTap: NSObject, @unchecked Sendable {
         let reverse = !settings.naturalDirection && inverted
         let flags = event.flags
 
-        if front.isGame {
+        // A game has the pointer to itself; for anything else the window under the pointer decides.
+        let under = windowUnder(event.location)
+        if under?.pid != overPID || under == nil {
+            overPID = under?.pid
+            overApp = under.flatMap { NSRunningApplication(processIdentifier: $0.pid) }?.bundleIdentifier
+                ?? (under == nil ? front.bundleID : nil)
+        }
+        if front.isGame || showsAnotherComputer(overApp) {
             cancelScroll()
             // Games keep macOS behaviour apart from the direction: smoothed pixel events break
-            // weapon and hotbar wheels (existing-apps.md §3.3).
+            // weapon and hotbar wheels (existing-apps.md §3.3). A Windows PC in a window scrolls
+            // and zooms by itself (scroll-compatibility.md, "Virtual machines and remote desktops").
             if reverse { reverseDirection(event) }
             return false
         }
         if settings.controlZoom, up != 0, isControlOnly(flags), !zoomTaken, front.bundleID != nil {
             cancelScroll()
-            guard isOverFrontApp(event) else { return false }
+            guard under == nil || front.pid == nil || under?.pid == front.pid else {
+                if reverse { reverseDirection(event) }
+                return false
+            }
             // Ctrl + wheel away from the user zooms in (windows-scroll.md §1), one step per notch.
-            postKeys(zoom(in: (inverted ? -up : up) > 0))
+            postKeys((inverted ? -up : up) > 0 ? zoomKeys.zoomIn : zoomKeys.zoomOut)
             return true
         }
         if !flags.isDisjoint(with: [.maskCommand, .maskControl, .maskAlternate]) {
@@ -293,22 +345,27 @@ final class MouseTap: NSObject, @unchecked Sendable {
             dy = -dy
         }
         let outputFlags = flags.subtracting(.maskShift)
-        let targetPID = event.getIntegerValueField(.eventTargetUnixProcessID)
-        let pid = targetPID > 0 && targetPID <= Int64(Int32.max) ? pid_t(targetPID) : windowOwner(event)
-        let window = event.getIntegerValueField(.mouseEventWindowUnderMousePointer)
         let time = CACurrentMediaTime()
         let now = max(time, lastFrame)
-        if self.flags != outputFlags || scrollPID != pid || scrollWindow != window { cancelScroll() }
+        if self.flags != outputFlags || scrollPID != under?.pid || scrollWindow != under?.id { cancelScroll() }
         if idle(at: now) {
             post(at: now)
-            scrollWindow = window
+            scrollWindow = under?.id
             scrollLocation = event.location
-            scrollPID = pid
-            let app = pid.flatMap { NSRunningApplication(processIdentifier: $0) }?.bundleIdentifier
-            groupedScroll = groupsWheelFrames(in: app ?? (isOverFrontApp(event) ? front.bundleID : nil))
+            scrollPID = under?.pid
+            let screen = screenLink(at: event.location)
+            if link !== screen {
+                link?.isPaused = true
+                link = screen
+            }
+            groupedScroll = groupsWheelFrames(in: overApp)
         }
         self.flags = outputFlags  // so no app turns our events sideways again
 
+        if settings.smoothScrolling, animatesWheelNotches(in: overApp), let notch = chromiumNotch(dy: dy, dx: dx) {
+            deliver(notch)
+            return true
+        }
         if settings.smoothScrolling, let link {
             // Start the stall clock on resume, even if the link never sends its first frame.
             if link.isPaused {
@@ -387,7 +444,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
             return true
         }
         held[number] = nil  // a release the tap missed must not fire later
-        guard settings.sideButtons, !front.isGame,
+        guard settings.sideButtons, !front.isGame, !showsAnotherComputer(front.bundleID),
               event.flags.isDisjoint(with: [.maskCommand, .maskControl, .maskAlternate, .maskShift]),
               let keys = navigationKeys(side, app: front.bundleID),
               // The shortcut goes to the active app; over another app's window the button stays a
@@ -405,17 +462,8 @@ final class MouseTap: NSObject, @unchecked Sendable {
     /// Engine thread: whether the window under the pointer belongs to the active app. Unknown
     /// windows count as yes, so the menu bar and desktop behave like the app itself.
     private func isOverFrontApp(_ event: CGEvent) -> Bool {
-        guard let owner = windowOwner(event), let front = front.pid else { return true }
+        guard let owner = windowUnder(event.location)?.pid, let front = front.pid else { return true }
         return owner == front
-    }
-
-    private func windowOwner(_ event: CGEvent) -> pid_t? {
-        let window = event.getIntegerValueField(.mouseEventWindowUnderMousePointer)
-        guard window > 0, let id = CGWindowID(exactly: window),
-              let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
-              let owner = info.first?[kCGWindowOwnerPID as String] as? pid_t
-        else { return nil }
-        return owner
     }
 
     /// Engine thread: a key press and release with exactly `keys.flags` held, so the user's own
@@ -434,6 +482,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
 /// d99705b, LinearMouse #1442), so this creates a tap, which fails without the permission. It
 /// is never scheduled on a run loop, so it never sees input.
 func canFilterInput() -> Bool {
+    guard !isLimitedToChosenApps() else { return false }
     guard let probe = CGEvent.tapCreate(
         tap: .cghidEventTap, place: .tailAppendEventTap, options: .defaultTap,
         eventsOfInterest: CGEventMask(1) << CGEventType.scrollWheel.rawValue,
@@ -443,11 +492,33 @@ func canFilterInput() -> Bool {
     return true
 }
 
+/// macOS 27.3 lets the user allow only chosen apps. A tap needs the whole Mac, and with the narrow
+/// grant it can be created and stay silent (macos-permissions.md §1). Both answers come from the
+/// same call, so a cached "not trusted" leaves the decision to the trial tap.
+private func isLimitedToChosenApps() -> Bool {
+    guard #available(macOS 27.3, *) else { return false }
+    let everything = [kAXTrustedCheckOptionTargetBundleIdentifier: kAXTrustedCheckTargetAllApplications] as CFDictionary
+    return AXIsProcessTrusted() && !AXIsProcessTrustedWithOptions(everything)
+}
+
+/// A display link and its screen's place in global coordinates, as CGEvent locations use them.
+private struct ScreenLink: @unchecked Sendable {
+    let bounds: CGRect
+    let link: CADisplayLink
+}
+
+/// Device and inode of the app's executable on disk; nil when it isn't there.
+private func executableID() -> [UInt64]? {
+    var info = stat()
+    guard let path = Bundle.main.executablePath, stat(path, &info) == 0 else { return nil }
+    return [UInt64(UInt32(bitPattern: info.st_dev)), info.st_ino]
+}
+
 /// What the tap needs to know about the active app, read on the main thread.
 private struct FrontApp {
     let bundleID: String?
     let pid: pid_t?
-    let isGame: Bool  // declares itself a game in its Info.plist
+    let isGame: Bool  // by its Info.plist
 
     init(_ app: NSRunningApplication?) {
         bundleID = app?.bundleIdentifier

@@ -82,6 +82,10 @@ private func wheelSequenceTests() {
                   "\(hz) Hz: one Begin/Changed/End sequence per animation, got \(phases)")
             check(events.reduce(Int64(0)) { $0 + $1.getIntegerValueField(.scrollWheelEventPointDeltaAxis1) } == Int64(direction * 100),
                   "\(hz) Hz: phase framing must preserve exactly 100 points")
+            check(events.reduce(Int64(0)) { $0 + $1.getIntegerValueField(.scrollWheelEventDeltaAxis1) } == Int64(direction * 10),
+                  "\(hz) Hz: one notch must stay 10 whole lines")
+            check(abs(events.reduce(0) { $0 + (NSEvent(cgEvent: $1)?.scrollingDeltaY ?? 0) } - direction * 100) < 0.01,
+                  "\(hz) Hz: AppKit must still see 100 points")
             check(events.allSatisfy { $0.getIntegerValueField(.scrollWheelEventMomentumPhase) == 0 && !isDeviceNotch($0) },
                   "no synthetic momentum and no feedback into the wheel tap")
             check(events.first.flatMap { NSEvent(cgEvent: $0) }?.phase == .began
@@ -101,7 +105,18 @@ private func wheelSequenceTests() {
     let native = sequence.event(dy: 100, dx: 0, grouped: false)
     check(native?.getIntegerValueField(.scrollWheelEventScrollPhase) == 0 && sequence.end() == nil,
           "native apps and unsmoothed scrolling retain phase-free output")
-    check(groupsWheelFrames(in: "com.google.Chrome") && groupsWheelFrames(in: "com.apple.Safari")
-          && groupsWheelFrames(in: "org.mozilla.firefox") && !groupsWheelFrames(in: "com.apple.finder")
-          && !groupsWheelFrames(in: nil), "only browsers opt into explicit wheel phases")
+    check(groupsWheelFrames(in: "com.apple.Safari") && groupsWheelFrames(in: "org.mozilla.firefox")
+          && !groupsWheelFrames(in: "com.google.Chrome") && !groupsWheelFrames(in: "com.apple.finder")
+          && !groupsWheelFrames(in: nil), "only Safari and Firefox get explicit wheel phases")
+    check(animatesWheelNotches(in: "com.google.Chrome") && !animatesWheelNotches(in: "com.apple.Safari")
+          && !animatesWheelNotches(in: nil), "Chromium browsers get notches")
+    for (dy, dx) in [(-100.0, 0.0), (100, 0), (0, -100), (-notchDistance(1), 0), (notchDistance(100), 0)] {
+        let notch = chromiumNotch(dy: dy, dx: dx).flatMap { NSEvent(cgEvent: $0) }
+        check(notch.map { !$0.hasPreciseScrollingDeltas && abs($0.deltaY * 40 - dy) < 0.01 && abs($0.deltaX * 40 - dx) < 0.01 } == true
+              && notch?.cgEvent?.getIntegerValueField(.scrollWheelEventDeltaAxis1) == Int64(dy.sign == .minus ? -1 : dy == 0 ? 0 : 1),
+              "a Chromium notch of \(dy), \(dx) must scroll exactly that far and count once")
+    }
+    check(showsAnotherComputer("com.microsoft.rdc.macos") && showsAnotherComputer("com.parallels.desktop.console")
+          && !showsAnotherComputer("com.apple.Safari") && !showsAnotherComputer(nil),
+          "virtual machines and remote desktops keep the raw wheel")
 }

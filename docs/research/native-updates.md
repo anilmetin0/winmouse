@@ -36,7 +36,7 @@ The manifest contains a stable, numeric X.Y.Z version, the exact GitHub release 
 count, lowercase SHA-256, and the matching release-notes URL. Both URLs must exactly match this
 repository's versioned paths. A malformed manifest, downgrade, failed download, byte-count/hash
 mismatch, wrong bundle identifier/version/executable or invalid code signature stops installation.
-The trust anchor is HTTPS delivery from the owner's GitHub release, including its hash; this is
+Up to 0.3.3 the trust anchor is HTTPS delivery from the owner's GitHub release, including its hash; this is
 not a separate signed update feed and does not protect against compromise of the release account.
 
 Manual installs stream the DMG to disk, verify it, mount it read-only with `hdiutil`, and copy
@@ -69,14 +69,6 @@ checksum checks. Dependent upgrades and automatic cleanup are disabled for this 
 - Stable versions contain exactly three ASCII integer components without leading zeros; numeric
   ordering prevents 0.10.0 being mistaken for a downgrade from 0.9.0.
 - App identity remains `io.github.anilmetin0.winmouse`; the executable remains `WinMouse`.
-- The app remains ad-hoc signed and unnotarized. macOS may require Accessibility to be refreshed
-  after either update route. The settings window opens when that permission is missing.
-
-## Verification
-
-`Sources/SelfTest/UpdateTests.swift` exercises version ordering, malformed/foreign/HTTP manifests,
-known SHA-256 vectors, corrupt/wrong-size files, actual filesystem replacement and rollback, a
-missing-candidate failure preserving the old copy, and Homebrew detection with a custom appdir.
-Additional native UI and lifecycle checks use separate bundle identities, mouse controllers that
-perform no HID writes, and temporary app/tap directories. Physical mouse behavior remains outside
-these updater tests; see `docs/testing.md`.
+- Up to 0.3.3 the app was signed ad hoc. From the first Developer ID release on, an installed copy
+  accepts only updates signed by the same team, checked with `codesign -R`, so the release account
+  alone is no longer enough. Leaving 0.3.3 costs one more permission grant, because the signature changes.

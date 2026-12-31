@@ -12,8 +12,14 @@ print(f"Scroll routing fixture: {root}", flush=True)
 source = (repo / "Sources/WinMouse/MouseTap.swift").read_text()
 source += '''
 extension MouseTap {
-    func fixtureNotch(at point: CGPoint) -> [String: Double] {
-        settings.smoothScrolling = false
+    /// Display links on the main run loop, in place of the engine thread's.
+    func fixtureLinks() {
+        loop = CFRunLoopGetMain()
+        replaceLink()
+    }
+
+    func fixtureNotch(at point: CGPoint, smooth: Bool = false) -> [String: Double] {
+        settings.smoothScrolling = smooth
         front = FrontApp(NSRunningApplication.current)
         let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1,
                             wheel1: -1, wheel2: 0, wheel3: 0)!
@@ -66,6 +72,7 @@ final class Document: NSView {
         scroll.documentView = Document(frame: NSRect(x: 0, y: 0, width: 360, height: 3000))
         scroll.hasVerticalScroller = true
         window.contentView = scroll
+        window.level = .statusBar  // WindowServer routes by the window on top; another app may be in front
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         let screenHeight = NSScreen.screens[0].frame.maxY
@@ -104,12 +111,29 @@ final class Document: NSView {
             self.before = self.scroll.contentView.bounds.origin.y
             self.result["targetIsKey"] = self.window.isKeyWindow ? 1 : 0
             _ = self.tap.fixtureNotch(at: self.point)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.finish() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                self.result["inactive"] = self.scroll.contentView.bounds.origin.y - self.before
+                self.smooth()
+            }
+        }
+    }
+
+    func smooth() {
+        tap.fixtureLinks()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            self.before = self.scroll.contentView.bounds.origin.y
+            _ = self.tap.fixtureNotch(at: self.point, smooth: true)
+            self.result["smoothAtOnce"] = self.scroll.contentView.bounds.origin.y - self.before
+            // A second notch inside the 200 ms animation joins it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                _ = self.tap.fixtureNotch(at: self.point, smooth: true)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.finish() }
         }
     }
 
     func finish() {
-        result["inactive"] = scroll.contentView.bounds.origin.y - before
+        result["smooth"] = scroll.contentView.bounds.origin.y - before
         result["postAccess"] = CGPreflightPostEventAccess() ? 1 : 0
         let data = try! JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
         try! data.write(to: URL(fileURLWithPath: "__RESULT__"))
@@ -141,4 +165,5 @@ assert result["postAccess"] == 1, "Run from a terminal with Accessibility access
 assert result["taken"] == 1, "Fixture notch must exercise MouseTap's replacement path"
 assert result["production"] == result["session"] == 100, "MouseTap must deliver the full notch to the view"
 assert result["targetIsKey"] == 0 and result["inactive"] == 100, "The original location must route to the inactive window"
-print("Fresh and inactive-window MouseTap scroll delivery PASS", flush=True)
+assert result["smoothAtOnce"] == 0 and result["smooth"] == 200, "Display links must deliver two merged notches in full"
+print("Fresh, inactive-window MouseTap and smooth scroll delivery PASS", flush=True)

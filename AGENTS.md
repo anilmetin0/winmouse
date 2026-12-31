@@ -7,7 +7,8 @@ side buttons that go back and forward in every app.
 
 ## Rules
 
-- No dependencies: AppKit, SwiftUI, IOKit, CoreGraphics and QuartzCore only.
+- No dependencies: AppKit, SwiftUI, IOKit, CoreGraphics and QuartzCore only, plus Security and
+  CryptoKit to verify updates.
 - Never write to the global defaults domain or to system preference files. HID properties are set
   per external-mouse service only; their original values are kept and put back on quit, when the
   app is switched off, and when a feature is turned off.

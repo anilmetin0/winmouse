@@ -215,6 +215,26 @@ Not covered: middle-click actions beyond what browsers already do (§1.2), tilt 
 | `kVK_LeftArrow`, `kVK_RightArrow` | 0x7B, 0x7C | `Events.h:311-312` |
 | Control in `closeViewScrollWheelModifiersInt` | `1 << 18` | `NSEventModifierFlagControl = 1 << 18`, SDK 27 `AppKit.framework/Headers/NSEvent.h:170`; key name per §5 (**unverified**) |
 
+### 4.1 Zoom keys on other layouts
+
+2026-12-31, macOS 27.3.1, Turkish Q PC layout. A menu that is never shown was asked which keys press
+its Command shortcuts:
+
+| Menu shortcut | Keys taken |
+|---|---|
+| Command-+ | Shift + 0x2C |
+| Command-= | 0x2C |
+| Command-- | 0x18, and 0x4E on the keypad |
+| Command-[ and Command-] | 0x21 and 0x1E |
+
+Up to 0.3.3 WinMouse sent 0x18 to zoom in, which is Command-- here, so it zoomed out. Chrome,
+WhatsApp and Outlook show their zoom-in shortcut as Command-: on this layout, the Shift + 0x2C key,
+so `ZoomKeys` looks for Command-+ first and falls back to Command-=. Where the US position holds =,
+it stays Command-=: Command-Shift-= runs another command in Final Cut Pro
+([LinearMouse #1581](https://github.com/linearmouse/linearmouse/issues/1581)). The approach is from
+[LinearMouse PR #1406](https://github.com/linearmouse/linearmouse/pull/1406) (MIT). The result was
+checked against AppKit menus, not yet with a wheel in a browser.
+
 Virtual key codes name a key position (the US ANSI layout), not a character. On a layout where `[` sits elsewhere (Turkish Q puts `ğ` on that key), what the app sees as the shortcut depends on whether it localizes its key equivalents to positions (macOS 12+ `NSMenuItem.allowsAutomaticKeyEquivalentLocalization`) or matches characters. **Unverified** on hardware with a non-US layout; one of the first things to test.
 
 The app counts one zoom step per wheel event, the same one-notch-per-event rule the scrolling uses (`WheelEvents.swift`, `notches`), instead of accumulating `delta / 120`: macOS hands the tap accelerated line deltas, not 120-unit detents (macos-hid.md §1.1).

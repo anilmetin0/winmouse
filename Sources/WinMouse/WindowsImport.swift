@@ -50,21 +50,32 @@ struct PointerCurve: Equatable, Sendable {
     var stored: String { x.map { "\($0)" }.joined(separator: " ") + ";" + y.map { "\($0)" }.joined(separator: " ") }
 }
 
-/// What the Windows command prints, read back into WinMouse's settings.
+/// What the Windows command shows, read back into WinMouse's settings.
 struct WindowsMouseSettings: Equatable {
     var speed: Int?           // MouseSensitivity 1...20
     var precision: Bool?      // MouseSpeed ≥ 1
     var curve: PointerCurve?
-    var scrollLines: Int?     // WheelScrollLines; -1 (one screen) has no counterpart and is left out
+    var scrollLines: Int?     // WheelScrollLines; one screen at a time has no counterpart and is left out
     var scrollChars: Int?
     var systemScale: Int?     // AppliedDPI as a percentage of 96
+    var screenScale: Int?     // not in the registry; the import sheet asks for it
+    var smoothScrolling: Bool?   // Windows' animation effects, which Chrome follows (windows-scroll.md §2.4)
+    var reversedDirection: Bool? // "Down motion scrolls up", Windows 11 24H2 and later
 
-    /// Reads "Name: value" pairs, as the command prints them (several may share a line, and a curve
-    /// takes the rest of its line), and `reg query` lines ("Name    REG_DWORD    0xa"). Unknown names
-    /// and out-of-range values are skipped.
-    init(parsing text: String) {
+    /// Reads the command's code (windows-import.md §3). Also reads "Name: value" pairs, which the
+    /// 0.3.2 command printed (several may share a line, and a curve takes the rest of its line), and
+    /// `reg query` lines ("Name    REG_DWORD    0xa"). Unknown names and out-of-range values are skipped.
+    init(parsing pasted: String) {
+        // UTF-16 read as 8-bit text leaves NULs, and chats and mail add invisible marks.
+        var text = pasted
+        text.unicodeScalars.removeAll { $0.value == 0 || $0.properties.generalCategory == .format }
         var values: [String: String] = [:]
-        for line in text.split(whereSeparator: \.isNewline) {
+        if let code = Self.code(in: text) {
+            values = Dictionary(uniqueKeysWithValues: zip(Self.codeNames, code.map(String.init)))
+            let points = code.dropFirst(Self.codeNames.count).map { Double($0) / 65536 }
+            curve = points.isEmpty ? .windows : PointerCurve(x: Array(points.prefix(4)), y: Array(points.suffix(4)))
+        }
+        for line in values.isEmpty ? text.split(whereSeparator: \.isNewline) : [] {
             let line = line.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("SmoothMouse"), let colon = line.firstIndex(of: ":") {
                 values[String(line[..<colon])] = String(line[line.index(after: colon)...])
@@ -106,12 +117,49 @@ struct WindowsMouseSettings: Equatable {
         scrollLines = integer("WheelScrollLines").flatMap { (1...100).contains($0) ? $0 : nil }
         scrollChars = integer("WheelScrollChars").flatMap { (1...100).contains($0) ? $0 : nil }
         systemScale = integer("AppliedDPI").flatMap { (96...480).contains($0) ? Int((Double($0) / 96 * 100).rounded()) : nil }
+        smoothScrolling = integer("ClientAreaAnimation").map { $0 != 0 }
+        reversedDirection = integer("ReverseMouseWheelDirection").map { $0 != 0 }
+    }
+
+    /// The order of the code's numbers; the curve's eight points follow when it isn't Windows' default.
+    private static let codeNames = ["MouseSensitivity", "MouseSpeed", "AppliedDPI", "WheelScrollLines", "WheelScrollChars",
+                                    "ClientAreaAnimation", "ReverseMouseWheelDirection"]
+
+    /// The numbers of a whole code, without its last one: the sum of position × number, modulo 97, which
+    /// catches a mistyped digit and two numbers in the wrong order. Anything but letters and digits
+    /// may stand between numbers, because dashes and line breaks change on the way.
+    private static func code(in text: String) -> [Int]? {
+        for run in text.matches(of: /[0-9]{1,10}(?:[^\p{L}\p{N}]{1,5}[0-9]{1,10})+/) {
+            let numbers = run.output.split { !("0"..."9").contains($0) }.compactMap { Int($0) }
+            guard [codeNames.count, codeNames.count + 8].contains(numbers.count - 1), (1...20).contains(numbers[0]) else { continue }
+            let values = Array(numbers.dropLast())
+            if zip(1..., values).reduce(0, { $0 + $1.0 * $1.1 }) % 97 == numbers.last { return values }
+        }
+        return nil
+    }
+
+    /// Writes what was found: the pointer settings under `prefix`, the wheel settings for every mouse.
+    func save(prefix: String, to defaults: UserDefaults = .standard) {
+        func set(_ value: Any?, _ key: String) { if let value { defaults.set(value, forKey: key) } }
+        set(speed, prefix + Settings.Key.pointerSpeed)
+        set(precision, prefix + Settings.Key.enhancePointerPrecision)
+        set(curve?.stored, prefix + Settings.Key.pointerCurve)
+        set(systemScale, prefix + Settings.Key.windowsScale)
+        set(screenScale, prefix + Settings.Key.windowsScreenScale)
+        set(scrollLines, Settings.Key.scrollLines)
+        set(scrollChars, Settings.Key.scrollChars)
+        set(smoothScrolling, Settings.Key.smoothScrolling)
+        set(reversedDirection, Settings.Key.naturalDirection)
     }
 
     var isEmpty: Bool { self == WindowsMouseSettings(parsing: "") }
 }
 
-/// The PowerShell lines that print what `WindowsMouseSettings` reads, and copy it to the clipboard.
+/// One PowerShell line that reads the settings and shows them as a code short enough to type, also
+/// copied to the clipboard. It only uses what a locked-down PC's Constrained Language Mode allows, so
+/// no .NET classes and no Win32 calls (windows-import.md §3).
 let windowsExportCommand = #"""
-$m = Get-ItemProperty 'HKCU:\Control Panel\Mouse'; $d = Get-ItemProperty 'HKCU:\Control Panel\Desktop'; $w = Get-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics' -ErrorAction SilentlyContinue; $s = @("MouseSensitivity: $($m.MouseSensitivity)", "MouseSpeed: $($m.MouseSpeed)", "SmoothMouseXCurve: $(($m.SmoothMouseXCurve | ForEach-Object { $_.ToString('X2') }) -join ' ')", "SmoothMouseYCurve: $(($m.SmoothMouseYCurve | ForEach-Object { $_.ToString('X2') }) -join ' ')", "WheelScrollLines: $($d.WheelScrollLines)", "WheelScrollChars: $($d.WheelScrollChars)", "AppliedDPI: $($w.AppliedDPI)") -join "`n"; $s; $s | Set-Clipboard
+$m = Get-ItemProperty 'HKCU:\Control Panel\Mouse'; $d = Get-ItemProperty 'HKCU:\Control Panel\Desktop'; $w = Get-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics' -ErrorAction SilentlyContinue; $n = @($m.MouseSensitivity, $m.MouseSpeed, $w.AppliedDPI, $d.WheelScrollLines, $d.WheelScrollChars, (($d.UserPreferencesMask[4] -band 2) / 2), $m.ReverseMouseWheelDirection); $c = @($m.SmoothMouseXCurve, $m.SmoothMouseYCurve | ForEach-Object { $b = $_; 8, 16, 24, 32 | ForEach-Object { $b[$_] + 256 * $b[$_ + 1] + 65536 * $b[$_ + 2] + 16777216 * $b[$_ + 3] } }); if ("$c" -ne '\#(defaultCurvePoints)') { $n += $c }; $i = 0; $s = 0; $t = ($n | ForEach-Object { $v = [long]$_; if ($v -lt 0) { $v = 0 }; $i++; $s += $i * $v; $v }) -join '-'; $r = "WinMouse $t-$($s % 97)"; $r; $r | Set-Clipboard
 """#
+
+private let defaultCurvePoints = (PointerCurve.windows.x + PointerCurve.windows.y).map { "\(Int($0 * 65536))" }.joined(separator: " ")

@@ -19,8 +19,9 @@
 "Another app is changing the mouse: %@. Quit it so the two apps don't undo each other's settings." = "Fareyi değiştiren başka bir uygulama açık: %@. İki uygulama birbirinin ayarlarını bozmasın diye onu kapatın.";
 "Applies to %@." = "%@ için geçerli.";
 "Wheel" = "Tekerlek";
-"The wheel and the side buttons need permission in System Settings > %@." = "Tekerlek ve yan düğmeler için Sistem Ayarları > %@ bölümünde izin gerekiyor.";
+"The wheel and the side buttons need permission." = "Tekerlek ve yan düğmeler için izin gerekiyor.";
 "System & App Protection Override" = "Sistem ve Uygulama Korumasını Geçersiz Kılma";
+"Device Control and Data Access" = "Aygıt Denetimi ve Veri Erişimi";
 "Accessibility" = "Erişilebilirlik";
 "Open System Settings…" = "Sistem Ayarları'nı Aç…";
 "Windows scrolling" = "Windows kaydırması";
@@ -53,8 +54,8 @@
 "Downloading and verifying the update…" = "Güncelleme indiriliyor ve doğrulanıyor…";
 "Installing the update…" = "Güncelleme yükleniyor…";
 "Could not update WinMouse" = "WinMouse güncellenemedi";
-"WinMouse will download the update, verify it, and restart. macOS may ask for its permission again." = "WinMouse güncellemeyi indirip doğrulayacak ve yeniden açılacak. macOS izni yeniden isteyebilir.";
-"Homebrew will update this copy and restart WinMouse. macOS may ask for its permission again." = "Homebrew bu kopyayı güncelleyecek ve WinMouse yeniden açılacak. macOS izni yeniden isteyebilir.";
+"WinMouse will download the update, verify it, and restart. You may have to give WinMouse its permission again." = "WinMouse güncellemeyi indirip doğrulayacak ve yeniden açılacak. WinMouse iznini yeniden vermeniz gerekebilir.";
+"Homebrew will update this copy and restart WinMouse. You may have to give WinMouse its permission again." = "Homebrew bu kopyayı güncelleyecek ve WinMouse yeniden açılacak. WinMouse iznini yeniden vermeniz gerekebilir.";
 "The update information is invalid. Your installed copy has not changed." = "Güncelleme bilgisi geçersiz. Yüklü kopya değiştirilmedi.";
 "The update could not be downloaded. Check your connection and try again." = "Güncelleme indirilemedi. Bağlantınızı kontrol edip yeniden deneyin.";
 "The downloaded file failed verification. Your installed copy has not changed." = "İndirilen dosya doğrulanamadı. Yüklü kopya değiştirilmedi.";
@@ -70,9 +71,6 @@
 "This update requires a newer version of macOS." = "Bu güncelleme daha yeni bir macOS sürümü gerektiriyor.";
 "Windows system scale" = "Windows sistem ölçeği";
 "Windows screen scale" = "Windows ekran ölçeği";
-"%lld %%" = "%%%lld";
-"Windows speeds the pointer up by the scale it signed in with, AppliedDPI ÷ 96." = "Windows imleci oturum açtığı ölçekle hızlandırır (AppliedDPI ÷ 96).";
-"The scale of the screen you used on Windows." = "Windows'ta kullandığınız ekranın ölçeği.";
 
 /* Settings window, 0.3.2 */
 "General" = "Genel";
@@ -82,7 +80,7 @@
 "Windows Settings" = "Windows ayarları";
 "Import from Windows…" = "Windows'tan Aktar…";
 "Import from Windows" = "Windows'tan Aktar";
-"Bring your pointer speed, precision curve and wheel settings over from a Windows PC." = "İşaretçi hızını, ivme eğrisini ve tekerlek ayarlarını bir Windows bilgisayardan alın.";
+"Bring over your pointer speed, curve and wheel settings from a Windows PC." = "İşaretçi hızını, ivme eğrisini ve tekerlek ayarlarını bir Windows bilgisayardan alın.";
 "Install updates automatically" = "Güncellemeleri otomatik yükle";
 "Version %@" = "Sürüm %@";
 "Settings for" = "Ayarlar";
@@ -101,18 +99,34 @@
 "Use Windows Default" = "Windows Varsayılanına Dön";
 "The values Windows keeps as SmoothMouseXCurve and SmoothMouseYCurve. Each X must be larger than the one before it." = "Windows'un SmoothMouseXCurve ve SmoothMouseYCurve olarak sakladığı değerler. Her X bir öncekinden büyük olmalı.";
 "Only the mouse wheel changes. Trackpads and Magic Mouse keep macOS scrolling." = "Yalnızca fare tekerleği değişir. İzleme dörtgeni ve Magic Mouse macOS kaydırmasıyla kalır.";
-"1. On the Windows PC, open PowerShell, paste this command and press Enter. It prints your mouse settings and copies them." = "1. Windows bilgisayarda PowerShell'i açın, bu komutu yapıştırıp Enter'a basın. Fare ayarlarınızı yazar ve panoya kopyalar.";
+"1. On your Windows PC, open PowerShell from the Start menu, paste this command and press Enter. You can also copy it there from github.com/anilmetin0/winmouse." = "1. Windows bilgisayarınızda Başlat menüsünden PowerShell'i açın, bu komutu yapıştırıp Enter'a basın. Komutu orada github.com/anilmetin0/winmouse adresinden de kopyalayabilirsiniz.";
 "Copy Command" = "Komutu Kopyala";
 "Copied" = "Kopyalandı";
-"2. Bring what it printed to this Mac and paste it here." = "2. Yazdığı metni bu Mac'e getirip buraya yapıştırın.";
-"No Windows mouse settings found in this text." = "Bu metinde Windows fare ayarı bulunamadı.";
+"The command only reads your mouse and display settings. It changes nothing and sends nothing." = "Komut yalnızca fare ve ekran ayarlarınızı okur. Hiçbir şeyi değiştirmez, hiçbir yere göndermez.";
+"2. Type or paste the code it shows:" = "2. Gösterdiği kodu yazın veya yapıştırın:";
+"Code from the Windows PC" = "Windows bilgisayardaki kod";
+"The code is incomplete or has a typo. Compare it with the line on the PC that starts with WinMouse." = "Kod eksik ya da hatalı yazılmış. Bilgisayarda WinMouse ile başlayan satırla karşılaştırın.";
 "Import" = "Aktar";
-"Found: %@." = "Bulunan: %@.";
-"pointer speed %lld" = "işaretçi hızı %lld";
-"precision on" = "hassasiyet açık";
-"precision off" = "hassasiyet kapalı";
-"default curve" = "varsayılan eğri";
-"custom curve" = "özel eğri";
-"system scale %lld %%" = "sistem ölçeği %%%lld";
-"%lld lines" = "%lld satır";
-"%lld characters" = "%lld karakter";
+"All other mice" = "Diğer tüm fareler";
+"WinMouse already has these settings" = "WinMouse'ta bu ayarlar zaten var";
+"%@, was %@" = "%@, önceki değer %@";
+"On" = "Açık";
+"Off" = "Kapalı";
+"The PC's own curve" = "Bilgisayarın kendi eğrisi";
+"Scale of the screen you used on Windows" = "Windows'ta kullandığınız ekranın ölçeği";
+
+/* First launch */
+"Welcome to WinMouse" = "WinMouse'a Hoş Geldiniz";
+"WinMouse Needs Its Permission" = "WinMouse İçin İzin Gerekiyor";
+"Connect a mouse and the pointer moves as it does on Windows." = "Fareyi bağladığınızda işaretçi Windows'taki gibi hareket eder.";
+"Your pointer already moves as it does on Windows." = "İşaretçiniz artık Windows'taki gibi hareket ediyor.";
+"Wheel and Side Buttons" = "Tekerlek ve yan düğmeler";
+"Ready to use" = "Kullanıma hazır";
+"Settings from your Windows PC" = "Windows bilgisayarınızdaki ayarlar";
+"WinMouse stays in the menu bar" = "WinMouse menü çubuğunda durur";
+"Open System & App Protection Override and click +" = "Sistem ve Uygulama Korumasını Geçersiz Kılma'yı açıp + düğmesine tıklayın";
+"Choose WinMouse, then Override System Protections, not Choose Apps" = "WinMouse'u, ardından Uygulama Seç'i değil Sistem Korumalarını Geçersiz Kıl'ı seçin";
+"Confirm the warnings" = "Uyarıları onaylayın";
+"Open %@" = "%@ bölümünü açın";
+"Turn on WinMouse" = "WinMouse'u açın";
+"Update to WinMouse %@…" = "WinMouse %@ Sürümüne Güncelle…";

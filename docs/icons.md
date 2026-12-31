@@ -2,7 +2,8 @@
 
 The existing WinMouse mark in `docs/assets/icon.svg` is the canonical app icon. The small-size
 variant in `icon-small.svg` keeps its shape and colors but removes the desk grid and strengthens
-the wheel and dividers at 16/32 points. The macOS iconset includes 1x and 2x variants at the
+the wheel and dividers at 16/32 points. The tile has Apple's continuous corners, traced
+from SwiftUI's `RoundedRectangle(cornerRadius: 185.4, style: .continuous)`. The macOS iconset includes 1x and 2x variants at the
 standard 16, 32, 128, 256 and 512 point sizes.
 
 Regenerate the shared PNGs and macOS package on macOS:
@@ -15,6 +16,7 @@ iconutil -c icns build/WinMouse.iconset -o Resources/AppIcon.icns
 AppKit renders the SVGs; no image package is installed. `Info.plist` references `AppIcon.icns`.
 The update window and error helper use this app icon. The menu bar uses Apple's native
 `computermouse` SF Symbol as an 18-point template image, so macOS supplies the light/dark tint.
+A dot on it means that the permission is missing.
 The update action uses `arrow.triangle.2.circlepath`.
 
 The landing's `brand/icon.svg`, header PNGs, README image, favicon and touch icon use the same

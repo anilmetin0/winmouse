@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional terms under GPLv3 section 7: see NOTICE.
 
+import CryptoKit
 import Foundation
+import Security
 
 /// Event-driven daily checks, matching the existing AndroMac update cadence.
 func updateCheckIsDue(last: Date?, now: Date = Date()) -> Bool {
@@ -60,9 +62,22 @@ enum UpdateFailure: LocalizedError {
     }
 }
 
-/// System tools only, with argument arrays rather than interpolated shell commands.
+/// System frameworks and tools only, with argument arrays rather than interpolated shell commands.
 enum UpdateFiles {
     static let bundleID = "io.github.anilmetin0.winmouse"
+    nonisolated(unsafe) static let teamRequirement: SecRequirement? = {
+        var requirement: SecRequirement?
+        SecRequirementCreateWithString("anchor apple generic and certificate leaf[subject.OU] = \"4FHPU4QAXA\"" as CFString, [], &requirement)
+        return requirement
+    }()
+
+    /// Whether the running code (WinMouse, or its updater, which comes from the installed copy) carries our
+    /// Developer ID. Such a copy accepts nothing else; ad-hoc ones (0.3.3 and earlier) accept any valid build.
+    static let teamSigned: Bool = {
+        var code: SecCode?
+        guard let teamRequirement, SecCodeCopySelf([], &code) == errSecSuccess, let code else { return false }
+        return SecCodeCheckValidity(code, [], teamRequirement) == errSecSuccess
+    }()
 
     /// Respect Homebrew's receipt, including a custom --appdir; don't replace a managed app
     /// behind Homebrew's back. Configuration precedence matches Cask::Config.
@@ -109,11 +124,11 @@ enum UpdateFiles {
         try manifest.validate()
         let attributes = try FileManager.default.attributesOfItem(atPath: image.path)
         guard (attributes[.size] as? NSNumber)?.int64Value == manifest.size else { throw UpdateFailure.checksum }
-        let digest = try run("/usr/bin/shasum", ["-a", "256", image.path], failure: .checksum).split(separator: " ").first
-        guard digest.map(String.init) == manifest.sha256 else { throw UpdateFailure.checksum }
+        let digest = SHA256.hash(data: try Data(contentsOf: image, options: .mappedIfSafe))
+        guard digest.map({ String(format: "%02x", $0) }).joined() == manifest.sha256 else { throw UpdateFailure.checksum }
     }
 
-    @discardableResult static func verifyApp(_ app: URL, version: String? = nil) throws -> String {
+    @discardableResult static func verifyApp(_ app: URL, version: String? = nil, teamOnly: Bool = teamSigned) throws -> String {
         let infoURL = app.appendingPathComponent("Contents/Info.plist")
         let data = try Data(contentsOf: infoURL)
         guard let info = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
@@ -132,7 +147,13 @@ enum UpdateFiles {
                 minorVersion: numbers.count > 1 ? numbers[1] : 0, patchVersion: numbers.count > 2 ? numbers[2] : 0)
             guard ProcessInfo.processInfo.isOperatingSystemAtLeast(required) else { throw UpdateFailure.newerSystem }
         }
-        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path], failure: .wrongApp)
+        // The same check as `codesign --verify --deep --strict`, for every architecture.
+        var code: SecStaticCode?
+        let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
+        guard !teamOnly || teamRequirement != nil,
+              SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,
+              SecStaticCodeCheckValidity(code, flags, teamOnly ? teamRequirement : nil) == errSecSuccess
+        else { throw UpdateFailure.wrongApp }
         return actual
     }
 

@@ -80,6 +80,22 @@ func updateTests() {
         do { try UpdateFiles.verifyApp(future); check(false, "incompatible macOS update accepted") }
         catch UpdateFailure.newerSystem {}  // rejected before replacement or launch
         catch { check(false, "wrong incompatibility error: \(error)") }
+
+        let adHoc = work.appendingPathComponent("AdHoc.app"), macOS = adHoc.appendingPathComponent("Contents/MacOS")
+        try fm.createDirectory(at: macOS, withIntermediateDirectories: true)
+        try fm.copyItem(at: Bundle.main.executableURL!, to: macOS.appendingPathComponent("WinMouse"))
+        try PropertyListSerialization.data(fromPropertyList: info.merging(["LSMinimumSystemVersion": "14.0"]) { $1 }, format: .xml, options: 0)
+            .write(to: adHoc.appendingPathComponent("Contents/Info.plist"))
+        try UpdateFiles.run("/usr/bin/codesign", ["--sign", "-", adHoc.path], failure: .wrongApp)
+        check(!UpdateFiles.teamSigned, "an ad-hoc copy is not tied to the team")
+        check(try UpdateFiles.verifyApp(adHoc, version: "0.3.0") == "0.3.0", "an ad-hoc copy accepts any valid signature")
+        do { try UpdateFiles.verifyApp(adHoc, teamOnly: true); check(false, "a team-signed copy accepted an ad-hoc update") }
+        catch UpdateFailure.wrongApp {}
+        // A typo in the requirement would make every copy look ad hoc.
+        check(UpdateFiles.teamRequirement != nil, "the team requirement compiles")
+        try Data("changed".utf8).write(to: adHoc.appendingPathComponent("Contents/Resources.txt"))
+        do { try UpdateFiles.verifyApp(adHoc); check(false, "a changed app passed the signature check") }
+        catch UpdateFailure.wrongApp {}
     } catch { check(false, "update integration test: \(error)") }
 
     // A failing system tool reports the caller's error, not "wrong app".

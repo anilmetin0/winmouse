@@ -6,7 +6,7 @@ import AppKit
 
 // Side buttons and Control + wheel against docs/research/windows-buttons.md.
 
-func buttonTests() {
+@MainActor func buttonTests() {
     check(SideButton(3) == .back && SideButton(4) == .forward && SideButton(2) == nil && SideButton(0) == nil,
           "side buttons are CGEvent buttons 3 and 4")
 
@@ -22,6 +22,28 @@ func buttonTests() {
     check(navigationKeys(.back, app: "com.apple.dt.Xcode") == KeyStroke(code: 0x7B, flags: [.maskControl, .maskCommand]),
           "Xcode back is Control-Command-Left, not Command-[ (Shift Left)")
 
-    check(zoom(in: true).flags == .maskCommand && zoom(in: false).flags == .maskCommand, "zoom must carry Command only")
-    check(zoom(in: true).code == 0x18 && zoom(in: false).code == 0x1B, "zoom keys are = and -")
+    _ = NSApplication.shared  // menus match keys only inside an app
+    // US positions, and whatever the layout of this Mac, a menu must take the keys for + or = and -.
+    let us = ZoomKeys(), here = ZoomKeys.forCurrentLayout()
+    check(us.zoomIn == KeyStroke(code: 0x18, flags: .maskCommand) && us.zoomOut == KeyStroke(code: 0x1B, flags: .maskCommand),
+          "zoom keys on a US keyboard are Command-= and Command--")
+    check(!presses("-", here.zoomIn) && (presses("+", here.zoomIn) || presses("=", here.zoomIn)), "zoom in: \(here.zoomIn)")
+    check(presses("-", here.zoomOut), "zoom out: \(here.zoomOut)")
+}
+
+/// Whether a menu item with the Command shortcut `character` takes `keys`.
+@MainActor private func presses(_ character: String, _ keys: KeyStroke) -> Bool {
+    final class Target: NSObject {
+        var hit = false
+        @objc func press() { hit = true }
+    }
+    let target = Target(), menu = NSMenu()
+    menu.autoenablesItems = false
+    let item = NSMenuItem(title: "", action: #selector(Target.press), keyEquivalent: character)
+    item.target = target
+    menu.addItem(item)
+    let event = CGEvent(keyboardEventSource: nil, virtualKey: keys.code, keyDown: true)
+    event?.flags = keys.flags
+    guard let event = event.flatMap({ NSEvent(cgEvent: $0) }) else { return false }
+    return menu.performKeyEquivalent(with: event) && target.hit
 }
