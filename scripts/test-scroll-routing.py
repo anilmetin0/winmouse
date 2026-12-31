@@ -1,4 +1,6 @@
-"""Exercise MouseTap's real delivery into a fresh AppKit scroll view, without a HID tap."""
+"""Exercise MouseTap's real delivery into a fresh AppKit scroll view, then the real HID tap for a second.
+
+1.0.0 shipped with a tap callback that crashed on its own thread, because no test ran the tap itself."""
 from pathlib import Path
 import json
 import plistlib
@@ -128,12 +130,31 @@ final class Document: NSView {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 _ = self.tap.fixtureNotch(at: self.point, smooth: true)
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.finish() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.realTap() }
+        }
+    }
+
+    /// The tap as the app runs it: WindowServer calls it on the engine thread.
+    func realTap() {
+        result["smooth"] = scroll.contentView.bounds.origin.y - before
+        let live = MouseTap()
+        var settings = Settings()
+        settings.smoothScrolling = false
+        result["tapStarted"] = live.apply(settings) ? 1 : 0
+        _ = live.apply(Settings())  // new settings are handed to the running engine
+        before = scroll.contentView.bounds.origin.y
+        let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: -1, wheel2: 0, wheel3: 0)!
+        event.location = point
+        event.flags = []
+        event.post(tap: .cghidEventTap)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            self.result["realTap"] = self.scroll.contentView.bounds.origin.y - self.before
+            live.stop()
+            self.finish()
         }
     }
 
     func finish() {
-        result["smooth"] = scroll.contentView.bounds.origin.y - before
         result["postAccess"] = CGPreflightPostEventAccess() ? 1 : 0
         let data = try! JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
         try! data.write(to: URL(fileURLWithPath: "__RESULT__"))
@@ -146,7 +167,7 @@ app = root / "ScrollRouting.app"
 (app / "Contents/MacOS").mkdir(parents=True)
 inputs = [repo / "Sources/WinMouse" / name for name in
           ["Settings.swift", "WindowsImport.swift", "Buttons.swift", "WheelEvents.swift", "ScrollAnimation.swift"]]
-subprocess.run(["/usr/bin/swiftc", "-swift-version", "6", "-disable-sandbox", "-parse-as-library",
+subprocess.run(["/usr/bin/swiftc", "-O", "-swift-version", "6", "-disable-sandbox", "-parse-as-library",
                 "-module-cache-path", str(repo / "build/ModuleCache"),
                 *map(str, inputs), str(root / "MouseTap.swift"), str(root / "Fixture.swift"),
                 "-o", str(app / "Contents/MacOS/ScrollRouting")], check=True)
@@ -166,4 +187,5 @@ assert result["taken"] == 1, "Fixture notch must exercise MouseTap's replacement
 assert result["production"] == result["session"] == 100, "MouseTap must deliver the full notch to the view"
 assert result["targetIsKey"] == 0 and result["inactive"] == 100, "The original location must route to the inactive window"
 assert result["smoothAtOnce"] == 0 and result["smooth"] == 200, "Display links must deliver two merged notches in full"
-print("Fresh, inactive-window MouseTap and smooth scroll delivery PASS", flush=True)
+assert result["tapStarted"] == 1 and result["realTap"] > 0, "The real tap must take a notch on its own thread and pass it on"
+print("Fresh, inactive-window MouseTap, smooth scroll and real tap delivery PASS", flush=True)

@@ -34,6 +34,13 @@ jobs:
       - name: Run self-tests and build the app
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: ./build.sh
+      # These two take over the pointer and the focus, so they run here and not on a Mac in use.
+      - name: Scroll through the real event tap
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: python3 scripts/test-scroll-routing.py
+      - name: Open the windows in front of another app
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: python3 scripts/test-window-focus.py
 
   # The README's command is the app's (the self-test compares them); a Mac cannot run it.
   windows-import:

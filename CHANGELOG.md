@@ -54,6 +54,7 @@ wheel and side buttons wait for it. The welcome window shows the steps for your 
 
 **Reliability**
 
+- Settings, Check for Updates and Grant Permission open in front of the app you are using.
 - Closing the update window keeps the update in the menu.
 - Switching to another user hands the wheel and buttons back.
 - If the app is replaced while it runs, it restarts by itself.

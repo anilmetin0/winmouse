@@ -124,7 +124,9 @@ final class MouseTap: NSObject, @unchecked Sendable {
         guard let tap = CGEvent.tapCreate(
             tap: .cghidEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: mask,
-            callback: { _, type, event, engine in
+            // @Sendable: a closure made in a @MainActor method belongs to the main actor, and Swift stops the
+            // app when WindowServer then calls it on the engine thread.
+            callback: { @Sendable _, type, event, engine in
                 autoreleasepool { Unmanaged<MouseTap>.fromOpaque(engine!).takeUnretainedValue().handle(type, event) }
             },
             userInfo: Unmanaged.passUnretained(self).toOpaque())
@@ -170,7 +172,7 @@ final class MouseTap: NSObject, @unchecked Sendable {
     }
 
     /// Main thread: runs `work` on the engine thread, if it is running.
-    private func onEngine(_ work: @escaping () -> Void) {
+    private func onEngine(_ work: @escaping @Sendable () -> Void) {
         guard let loop else { return }
         CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue, work)
         CFRunLoopWakeUp(loop)

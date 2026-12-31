@@ -23,13 +23,20 @@ Run `python3 scripts/test-scroll-routing.py` in a logged-in graphical session fr
 that already has Accessibility access. It compiles the production `MouseTap` with a fixture
 entry point, opens two temporary AppKit windows, and checks the actual scroll offset for a
 fresh window and a window that is no longer key. Each notch must move the intended view by
-100 points, matching a session-posted control. No HID tap, device writes or TCC changes occur.
+100 points, matching a session-posted control. It then runs the real HID tap for a second, because
+1.0.0 crashed in the tap's callback and no test had called it. No device writes or TCC changes occur.
 
 The executable runs as a child of the invoking terminal to inherit its posting permission.
 Launching its unique test bundle through LaunchServices instead gives it no posting access.
 The fixture exits normally; its source, executable and result JSON remain in the printed temporary
 directory. This test failed with 0 points through 0.3.0's direct-to-PID route and passed with 100
 points through the fixed route on macOS 27.2. It does not replace a physical reboot/wheel check.
+
+## Window focus
+
+`python3 scripts/test-window-focus.py` opens Settings and Check for Updates from the menu while Finder
+is in front, and checks that WinMouse becomes the front app. Both this and the scroll test take over
+the pointer and the focus for a while, so CI runs them on every push to `main`.
 
 ## Hardware acceptance
 

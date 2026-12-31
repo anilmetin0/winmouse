@@ -284,8 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             window.center()
             setupWindow = window
         }
-        NSApp.activate()
-        setupWindow?.makeKeyAndOrderFront(nil)
+        bringToFront(setupWindow)
     }
 
     @objc private func openSettings() {
@@ -302,8 +301,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             window.center()
             settingsWindow = window
         }
-        NSApp.activate()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        bringToFront(settingsWindow)
     }
 
     @objc private func openUpdates() {
@@ -319,9 +317,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             window.center()
             updateWindow = window
         }
-        NSApp.activate()
-        updateWindow?.makeKeyAndOrderFront(nil)
+        bringToFront(updateWindow)
         if !updater.busy && !updater.hasPreparedUpdate { updater.check() }
+    }
+
+    /// `NSApp.activate()` is only a request since macOS 14, and macOS turns it down for an app without a
+    /// Dock icon: the window then opened behind the app in use (Apple forums 836619, still so on 27.3).
+    private func bringToFront(_ window: NSWindow?) {
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
