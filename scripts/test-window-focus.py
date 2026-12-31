@@ -1,7 +1,8 @@
-"""Open WinMouse's windows from its menu while another app is in front; each must come to the front.
+"""Open WinMouse's windows from its menu while Finder is in front; each must come to the front.
 
-Run from a terminal with Accessibility access. Uses a copy of build/WinMouse.app with its own ID, so the
-installed app's settings and permission stay as they are. It takes the focus for about 15 seconds, so CI runs it."""
+Takes over the pointer and the focus for about a minute, so CI runs it. Needs a terminal with
+Accessibility access. Uses a copy of build/WinMouse.app with its own ID, so the installed app's settings
+and permission stay as they are."""
 from pathlib import Path
 import plistlib
 import subprocess
@@ -18,38 +19,64 @@ info["CFBundleIdentifier"] = "io.github.anilmetin0.winmouse-focus-test." + uuid.
 (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
 subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", str(app)], check=True, capture_output=True)
 
+# Real clicks, because macOS lets an app come to the front depending on what the user just did.
+(root / "click.swift").write_text('''
+import AppKit
 
-def script(text):
-    return subprocess.run(["/usr/bin/osascript", "-e", text], check=True, capture_output=True, text=True, timeout=20).stdout.strip()
+func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    AXUIElementCopyAttributeValue(element, name as CFString, &value)
+    return value
+}
+func children(_ element: AXUIElement) -> [AXUIElement] { attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+func wait(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
+func click(_ element: AXUIElement) {
+    var origin = CGPoint.zero, size = CGSize.zero
+    AXValueGetValue(attribute(element, kAXPositionAttribute) as! AXValue, .cgPoint, &origin)
+    AXValueGetValue(attribute(element, kAXSizeAttribute) as! AXValue, .cgSize, &size)
+    let point = CGPoint(x: origin.x + size.width / 2, y: origin.y + size.height / 2)
+    for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)!.post(tap: .cghidEventTap)
+        wait(0.1)
+    }
+}
 
+let pid = pid_t(CommandLine.arguments[1])!, title = CommandLine.arguments[2]
+NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications"))
+wait(1.5)
+let before = NSWorkspace.shared.frontmostApplication?.localizedName ?? "nothing"
+let application = AXUIElementCreateApplication(pid)
+guard let bar = attribute(application, "AXExtrasMenuBar"), let item = children(bar as! AXUIElement).first else { fatalError("no menu bar item") }
+click(item)
+wait(0.6)
+guard let entry = children(item).flatMap(children).first(where: { (attribute($0, kAXTitleAttribute) as? String)?.hasPrefix(title) == true })
+else { fatalError("no \\(title) in the menu") }
+click(entry)
+wait(1.5)
+let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+let top = windows.first { $0[kCGWindowLayer as String] as? Int == 0 }?[kCGWindowOwnerPID as String] as? pid_t
+let active = NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+print("\\(title): \\(before) was in front; now WinMouse is active: \\(active), its window is on top: \\(top == pid)")
+exit(active && top == pid ? 0 : 1)
+''')
+subprocess.run(["/usr/bin/swiftc", "-module-cache-path", str(repo / "build/ModuleCache"),
+                str(root / "click.swift"), "-o", str(root / "click")], check=True)
 
 # lastLaunchedVersion: without it the app would take this for an update from 0.3.3 and reset the
 # installed app's permission.
-process = subprocess.Popen([str(app / "Contents/MacOS/WinMouse"), "-launchedBefore", "YES",
-                            "-lastLaunchedVersion", info["CFBundleShortVersionString"], "-automaticUpdates", "NO"])
-passed = 0
-runs = 6
-try:
-    time.sleep(2)
-    for run in range(runs):
-        # Below the switch, the mice and a separator: Settings… and Check for Updates…
-        item = 4 if run % 2 == 0 else 5
-        script('tell application "Finder" to activate')
-        time.sleep(0.7)
-        script(f'''tell application "System Events" to tell (first process whose unix id is {process.pid})
-            ignoring application responses
-                click menu bar item 1 of menu bar (count of menu bars)
-            end ignoring
-            delay 0.4
-            click menu item {item} of menu 1 of menu bar item 1 of menu bar (count of menu bars)
-        end tell''')
-        time.sleep(0.8)
-        front = int(script('tell application "System Events" to get unix id of first process whose frontmost is true'))
-        title = script(f'tell application "System Events" to tell (first process whose unix id is {process.pid}) to get name of windows')
-        print("in front" if front == process.pid else "behind", "|", title, flush=True)
-        passed += front == process.pid
-finally:
-    process.terminate()
-    process.wait(timeout=5)
-assert passed == runs, f"WinMouse came to the front in {passed} of {runs} runs"
+arguments = [str(app / "Contents/MacOS/WinMouse"), "-AppleLanguages", "(en)", "-launchedBefore", "YES",
+             "-lastLaunchedVersion", info["CFBundleShortVersionString"], "-automaticUpdates", "NO"]
+subprocess.run(["/usr/bin/open", "/Applications"], check=True)
+time.sleep(4)  # Finder's first window is slow
+results = []
+# A fresh start each time, as after logging in.
+for title in ["Settings", "Check for Updates"] * 4:
+    process = subprocess.Popen(arguments)
+    try:
+        time.sleep(2)
+        results.append(subprocess.run([str(root / "click"), str(process.pid), title], timeout=30).returncode)
+    finally:
+        process.terminate()
+        process.wait(timeout=5)
+assert not any(results), f"Exit codes {results}"
 print("Window focus PASS", flush=True)

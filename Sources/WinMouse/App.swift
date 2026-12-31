@@ -321,8 +321,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if !updater.busy && !updater.hasPreparedUpdate { updater.check() }
     }
 
-    /// `NSApp.activate()` is only a request since macOS 14, and macOS turns it down for an app without a
-    /// Dock icon: the window then opened behind the app in use (Apple forums 836619, still so on 27.3).
+    /// `NSApp.activate()` is only a request since macOS 14, and macOS can turn it down for an app without
+    /// a Dock icon: the window then opens without the focus (Apple forums 836619, seen on 27.3.1).
     private func bringToFront(_ window: NSWindow?) {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)

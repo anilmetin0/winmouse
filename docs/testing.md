@@ -35,7 +35,8 @@ points through the fixed route on macOS 27.2. It does not replace a physical reb
 ## Window focus
 
 `python3 scripts/test-window-focus.py` opens Settings and Check for Updates from the menu while Finder
-is in front, and checks that WinMouse becomes the front app. Both this and the scroll test take over
+is in front, and checks that WinMouse becomes the front app. The old `NSApp.activate()` passes there
+too, so also open the windows by hand after a change to how they come to the front. Both this and the scroll test take over
 the pointer and the focus for a while, so CI runs them on every push to `main`.
 
 ## Hardware acceptance
