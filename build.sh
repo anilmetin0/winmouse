@@ -4,6 +4,8 @@
 #   ./build.sh            self-test, then build/WinMouse.app (arm64 + x86_64)
 #   ./build.sh selftest   self-test only
 #   ./build.sh dmg        all of the above, then build/WinMouse-<version>.dmg
+# CODESIGN_IDENTITY signs with that certificate instead of ad hoc; NOTARY_KEY (path of the App Store
+# Connect .p8) and NOTARY_KEY_ID also notarize and staple the disk image. See docs/releasing.md.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -26,20 +28,28 @@ build/selftest
 APP="build/WinMouse.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-for arch in arm64 x86_64; do
-    "${SWIFTC[@]}" -parse-as-library -target "$arch-apple-macos$MIN" Sources/WinMouse/*.swift Sources/Shared/*.swift -o "build/WinMouse-$arch"
-    "${SWIFTC[@]}" -parse-as-library -target "$arch-apple-macos$MIN" Sources/UpdateHelper/main.swift Sources/Shared/*.swift -o "build/WinMouseUpdater-$arch"
-done
+# One architecture in the background, the other here; `wait` with its PID fails the build if it failed.
+compile() {
+    "${SWIFTC[@]}" -parse-as-library -target "$1-apple-macos$MIN" Sources/WinMouse/*.swift Sources/Shared/*.swift -o "build/WinMouse-$1" &&
+    "${SWIFTC[@]}" -parse-as-library -target "$1-apple-macos$MIN" Sources/UpdateHelper/main.swift Sources/Shared/*.swift -o "build/WinMouseUpdater-$1"
+}
+compile x86_64 & intel=$!
+compile arm64
+wait "$intel"
 lipo -create build/WinMouse-arm64 build/WinMouse-x86_64 -output "$APP/Contents/MacOS/WinMouse"
 lipo -create build/WinMouseUpdater-arm64 build/WinMouseUpdater-x86_64 -output "$APP/Contents/MacOS/WinMouseUpdater"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/*.lproj Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp LICENSE NOTICE "$APP/Contents/Resources/"
 
-# Accessibility permission is tied to the signature. An ad-hoc signature changes with every build,
-# so macOS forgets the permission after a rebuild; CODESIGN_IDENTITY="Your Certificate" avoids that.
-codesign --force --sign "${CODESIGN_IDENTITY:--}" --timestamp=none "$APP/Contents/MacOS/WinMouseUpdater"
-codesign --force --sign "${CODESIGN_IDENTITY:--}" --timestamp=none "$APP"
+# The Accessibility permission is tied to the signature. An ad-hoc signature changes with every build,
+# so macOS forgets the permission after a rebuild; CODESIGN_IDENTITY avoids that. Name the certificate
+# by its SHA-1 (`security find-identity -v -p codesigning`): a keychain can hold several teams' ones.
+# Notarization needs the hardened runtime and Apple's timestamp.
+SIGN=(codesign --force --sign "${CODESIGN_IDENTITY:--}")
+if [[ -n "${CODESIGN_IDENTITY:-}" ]]; then SIGN+=(--options runtime --timestamp); else SIGN+=(--timestamp=none); fi
+"${SIGN[@]}" "$APP/Contents/MacOS/WinMouseUpdater"
+"${SIGN[@]}" "$APP"
 for binary in WinMouse WinMouseUpdater; do
     executable="$APP/Contents/MacOS/$binary"
     lipo "$executable" -verify_arch arm64
@@ -61,6 +71,22 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -quiet -volname "WinMouse $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG"
 rm -rf "$STAGE"
+if [[ -n "${CODESIGN_IDENTITY:-}" ]]; then codesign --force --sign "$CODESIGN_IDENTITY" --timestamp "$DMG"; fi
+if [[ -n "${NOTARY_KEY:-}" ]]; then
+    # The requirement in UpdateSupport.swift: installed copies refuse an update from any other team.
+    codesign --verify --strict -R='anchor apple generic and certificate leaf[subject.OU] = "4FHPU4QAXA"' "$APP" "$DMG"
+    auth=(--key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID")
+    # The verdict is in the answer, not the exit status; a refusal still has a log to show.
+    answer=$(xcrun notarytool submit "$DMG" "${auth[@]}" --wait --timeout 30m --output-format json) || true
+    echo "$answer"
+    if [[ "$(plutil -extract status raw - <<< "$answer")" != Accepted ]]; then
+        xcrun notarytool log "$(plutil -extract id raw - <<< "$answer")" "${auth[@]}"
+        exit 1
+    fi
+    xcrun stapler staple "$DMG"
+    spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
+fi
+# From the final file: signing and stapling change its checksum.
 if [[ "$VERSION" != *-* ]]; then
     python3 scripts/update-manifest.py "$VERSION" "$DMG" > build/update.json
 fi

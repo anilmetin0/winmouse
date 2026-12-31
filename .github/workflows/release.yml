@@ -2,16 +2,23 @@ name: Build and release
 
 on:
   pull_request:
+    paths-ignore: &unbuilt ['docs/**', CHANGELOG.md]
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore: *unbuilt  # does not apply to tags
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   build:
     runs-on: xcode-27
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
@@ -27,12 +34,51 @@ jobs:
       - name: Run self-tests and build the app
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: ./build.sh
-      - name: Build the disk image
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  # The README's command is the app's (the self-test compares them); a Mac cannot run it.
+  windows-import:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      CHECK: |
+        $command = (Select-String -Path README.md -Pattern '^ +\$m = Get-ItemProperty').Line
+        Set-ItemProperty 'HKCU:\Control Panel\Mouse' MouseSensitivity '14'
+        Set-ItemProperty 'HKCU:\Control Panel\Mouse' MouseSpeed '0'
+        Set-ItemProperty 'HKCU:\Control Panel\Desktop' WheelScrollLines '-1'
+        $ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage'
+        $code = Invoke-Expression $command
+        $code
+        if ("$code" -notmatch '^WinMouse 14-0-\d+-0-\d+-[01]-[01](-\d+){1,9}$') { throw 'Not a WinMouse code' }
+        $numbers = ("$code" -replace 'WinMouse ') -split '-'
+        $sum = 0
+        for ($i = 0; $i -lt $numbers.Count - 1; $i++) { $sum += ($i + 1) * [long]$numbers[$i] }
+        if ($sum % 97 -ne $numbers[-1]) { throw 'Wrong check number' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run the import command in Windows PowerShell
+        shell: powershell
+        run: Invoke-Expression $env:CHECK
+      - name: Run the import command in PowerShell 7
+        shell: pwsh
+        run: Invoke-Expression $env:CHECK
+
+  # The only job with the signing keys. It runs nothing but this repository's code and Apple's tools;
+  # `brew style`, which downloads gems, stays in the job above.
+  package:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, windows-import]
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: release
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the version and write the release notes
         run: |
-          ./build.sh dmg
-          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/WinMouse.app/Contents/Info.plist)
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)
           [[ "$version" == "${GITHUB_REF_NAME#v}" ]] || { echo "Tag $GITHUB_REF_NAME does not match app version $version"; exit 1; }
+          mkdir -p build
           # The changelog section for this version becomes the release notes.
           awk -v v="$version" '
             $0 ~ "^## \\[" v "\\]" { on = 1; next }
@@ -41,8 +87,44 @@ jobs:
             on { print }
           ' CHANGELOG.md > build/notes.md
           [[ -s build/notes.md ]] || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+      - name: Import the signing certificate
+        env:
+          DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          DEVELOPER_ID_PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
+          NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+        run: |
+          for name in DEVELOPER_ID_P12_BASE64 DEVELOPER_ID_PASSWORD NOTARY_KEY_BASE64 NOTARY_KEY_ID; do
+            [[ -n "${!name}" ]] || { echo "::error::Secret $name is missing, so this release cannot be signed. Run scripts/setup-signing.sh"; exit 1; }
+          done
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 16)
+          base64 -d <<< "$DEVELOPER_ID_P12_BASE64" > "$RUNNER_TEMP/developer-id.p12"
+          base64 -d <<< "$NOTARY_KEY_BASE64" > "$RUNNER_TEMP/notary.p8"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -P "$DEVELOPER_ID_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          # codesign looks for the certificate chain in the search list only.
+          # shellcheck disable=SC2046 # one argument per keychain
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application: / { print $2; exit }')
+          [[ -n "$identity" ]] || { echo "::error::The Developer ID certificate is not valid here"; exit 1; }
+          {
+            echo "CODESIGN_IDENTITY=$identity"
+            echo "NOTARY_KEY=$RUNNER_TEMP/notary.p8"
+          } >> "$GITHUB_ENV"
+      - name: Build, sign and notarize the disk image
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+        run: ./build.sh dmg
+      - name: Remove the signing keys
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/notary.p8"
       - name: Upload release assets
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets
@@ -54,8 +136,9 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: package
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -74,9 +157,8 @@ jobs:
           # Only suffixed versions (1.2.0-beta.1) are prereleases, so releases/latest always has a download.
           release_args=()
           if [[ "$version" == *-* ]]; then release_args+=(--prerelease); fi
-          assets=(WinMouse-*.dmg)
-          if [[ "$version" != *-* ]]; then assets+=(update.json); fi
-          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+          # A rerun after a failed cask step finds the release already there.
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" WinMouse-*.dmg \
             --title "WinMouse $version" --notes-file notes.md --verify-tag "${release_args[@]}"
       - name: Pin the stable Homebrew cask
         if: ${{ !contains(github.ref_name, '-') }}
@@ -89,3 +171,10 @@ jobs:
           content_sha=$(git hash-object Casks/winmouse.rb)
           python3 scripts/update-cask.py "$version" "$checksum" --github-sha "$content_sha" > cask-update.json
           gh api --method PUT "repos/$GH_REPO/contents/Casks/winmouse.rb" --input cask-update.json
+      # Last, because installed copies act on it, and those from Homebrew need the new cask first.
+      - name: Offer the update to installed copies
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" update.json
