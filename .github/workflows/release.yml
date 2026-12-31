@@ -164,9 +164,14 @@ jobs:
           # Only suffixed versions (1.2.0-beta.1) are prereleases, so releases/latest always has a download.
           release_args=()
           if [[ "$version" == *-* ]]; then release_args+=(--prerelease); fi
-          # A rerun after a failed cask step finds the release already there.
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" WinMouse-*.dmg \
-            --title "WinMouse $version" --notes-file notes.md --verify-tag "${release_args[@]}"
+          # A rerun, or a tag that was moved, finds the release already there and replaces its files.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" WinMouse-*.dmg --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" WinMouse-*.dmg \
+              --title "WinMouse $version" --notes-file notes.md --verify-tag "${release_args[@]}"
+          fi
       - name: Pin the stable Homebrew cask
         if: ${{ !contains(github.ref_name, '-') }}
         env:
@@ -184,4 +189,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" update.json
+        run: gh release upload "$GITHUB_REF_NAME" update.json --clobber
