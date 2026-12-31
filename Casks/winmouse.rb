@@ -1,6 +1,6 @@
 cask "winmouse" do
-  version "0.3.3"
-  sha256 "623ff5dc5151292625db614ede3555db8d808695797a1af1d5bb97ad97549905"
+  version "1.0.0"
+  sha256 "c7d0182fda69595a9cd4f023bc8bc5dbc596a811c2e6ccf4ed5ee142e53f31b1"
 
   url "https://github.com/anilmetin0/winmouse/releases/download/v#{version}/WinMouse-#{version}.dmg"
   name "WinMouse"
